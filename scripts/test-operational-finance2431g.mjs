@@ -18,7 +18,7 @@ let passed=0;const ok=(name,fn)=>{fn();console.log('PASS '+name);passed++;};
 
 ok('2.43.1-G release and migration head are registered',()=>{
   assert.match(pkg.version,/^2\.43\.1-(?:G|H(?:-r1)?|I)$/);
-  assert.ok(migrations.at(-1)===(pkg.version==='2.43.1-I'?'20261013000720_serialized_closure_replay.sql':'20261013000700_operational_sweep_integration.sql'));
+  assert.ok(migrations.at(-1)===(pkg.version==='2.43.1-I'?'20261013000740_withdrawal_allocation_reversal_guard.sql':'20261013000700_operational_sweep_integration.sql'));
   assert.equal(pkg.scripts['test:operational-finance-2431g'],'node scripts/test-operational-finance2431g.mjs');
 });
 ok('bounded sweep filters eligibility before LIMIT and never limits generic pending rows first',()=>{

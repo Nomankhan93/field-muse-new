@@ -41,8 +41,8 @@ try {
  console.log('PostgreSQL:',sql('show server_version;'));
  sql(schemaBootstrapSql);
  const migrations=readdirSync('supabase/migrations').filter(n=>n.endsWith('.sql')).sort();
- assert.equal(migrations.length,101);
- assert.deepEqual(migrations.slice(-2),['20261013000710_dated_payable_limits.sql','20261013000720_serialized_closure_replay.sql']);
+ assert.equal(migrations.length,103);
+ assert.deepEqual(migrations.slice(-2),['20261013000730_attendance_workspace_row_scope.sql','20261013000740_withdrawal_allocation_reversal_guard.sql']);
  const initial=mode==='populated-upgrade'?migrations.slice(0,-2):migrations;
  for(const file of initial)sql(readFileSync('supabase/migrations/'+file,'utf8'));
  console.log('Initial migrations applied:',initial.length);

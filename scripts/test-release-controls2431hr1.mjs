@@ -37,7 +37,7 @@ console.log('PASS granular controls reject cross-project, identity, ownership, r
 const project = 'abcdefghijklmnopqrst';
 const rehearsal_id = '1'.repeat(32);
 const clone = {
- ...base, kind:'sanitized-clone-approval',scope:'apply-00600-to-00720',policy:clonePolicy,source_migration_head:'20261013000600',target_migration_head:'20261013000720',rehearsal_id,challenge:'a'.repeat(64),
+ ...base, kind:'sanitized-clone-approval',scope:'apply-00600-to-00740',policy:clonePolicy,source_migration_head:'20261013000600',target_migration_head:'20261013000740',rehearsal_id,challenge:'a'.repeat(64),
  owner:'audit_owner',source_project:project,history_sha256:'b'.repeat(64),snapshot_sha256:'c'.repeat(64),
  target:'postgresql://audit_owner@127.0.0.1:5555/fieldlance_clone_'+rehearsal_id+'?sslmode=disable',
 };
