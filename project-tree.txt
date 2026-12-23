@@ -512,6 +512,7 @@
 ./scripts/release-reconciliation2431hr1.mjs
 ./scripts/release-storage-check2431hr1.mjs
 ./scripts/schema-test-db.mjs
+./scripts/test-244-safety.mjs
 ./scripts/test-accessibility24120.mjs
 ./scripts/test-amendment-concurrency2431d.mjs
 ./scripts/test-amendment-funding2431d.mjs
@@ -1004,6 +1005,8 @@
 ./supabase/migrations/20261013000700_operational_sweep_integration.sql
 ./supabase/migrations/20261013000710_dated_payable_limits.sql
 ./supabase/migrations/20261013000720_serialized_closure_replay.sql
+./supabase/migrations/20261013000730_attendance_workspace_row_scope.sql
+./supabase/migrations/20261013000740_withdrawal_allocation_reversal_guard.sql
 ./supabase/snippets
 ./supabase/snippets/.gitkeep
 ./tsconfig.json
