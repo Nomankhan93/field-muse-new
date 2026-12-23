@@ -6,7 +6,7 @@ import { createReadStream, lstatSync, readFileSync, readdirSync } from 'node:fs'
 
 export const release = '2.43.1-I';
 const baseline = '20261013000600';
-const head = '20261013000720_serialized_closure_replay.sql';
+const head = '20261013000740_withdrawal_allocation_reversal_guard.sql';
 const version = name => name.split('_')[0];
 
 export function run(command, args) {
