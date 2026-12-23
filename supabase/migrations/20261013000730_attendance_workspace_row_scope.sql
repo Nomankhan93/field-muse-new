@@ -4,12 +4,14 @@
 -- coordinates, location notes and pay rate. can_manage was computed but
 -- never used to filter rows. Now: managers keep project-wide view; workers
 -- see only their own sessions (own history incl. completed assignments).
+-- Platform oversight (can_manage_surveys) keeps read-only project view;
+-- can_manage flag semantics unchanged for review controls.
 -- Forward-only; function signature and payload shape unchanged.
 create or replace function public.attendance_workspace(
   p_project uuid default null,p_from date default current_date-30,p_to date default current_date,
   p_status text default null,p_page integer default 0
 ) returns jsonb language plpgsql stable security definer set search_path='' as $$
-declare rows_json jsonb;summary jsonb;total integer;can_manage boolean:=false;
+declare rows_json jsonb;summary jsonb;total integer;can_manage boolean:=false;can_oversee boolean:=false;
 begin
   if auth.uid() is null or not app_private.is_active() then raise exception 'Active account required';end if;
   if p_from is null or p_to is null or p_to<p_from or p_to-p_from>366 then raise exception 'Attendance range must be between 1 and 367 days';end if;
@@ -18,11 +20,12 @@ begin
   if p_project is not null then
     if not app_private.can_read_attendance_project(p_project) then raise exception 'Project attendance access required';end if;
     can_manage:=app_private.can_manage_attendance_project(p_project);
+    can_oversee:=can_manage or app_private.can_manage_surveys();
   end if;
 
   select count(*)::integer into total
   from public.assignment_work_sessions s
-  where (p_project is null and s.worker_id=auth.uid() or p_project is not null and s.project_id=p_project and (can_manage or s.worker_id=auth.uid()))
+  where (p_project is null and s.worker_id=auth.uid() or p_project is not null and s.project_id=p_project and (can_oversee or s.worker_id=auth.uid()))
     and s.work_date between p_from and p_to
     and (p_status is null or s.status=p_status);
 
@@ -34,7 +37,7 @@ begin
     'rejected',count(*) filter(where s.status='rejected')
   ) into summary
   from public.assignment_work_sessions s
-  where (p_project is null and s.worker_id=auth.uid() or p_project is not null and s.project_id=p_project and (can_manage or s.worker_id=auth.uid()))
+  where (p_project is null and s.worker_id=auth.uid() or p_project is not null and s.project_id=p_project and (can_oversee or s.worker_id=auth.uid()))
     and s.work_date between p_from and p_to;
 
   select coalesce(jsonb_agg(to_jsonb(x) order by x.work_date desc,x.check_in_captured_at desc,x.id),'[]'::jsonb) into rows_json from (
@@ -49,7 +52,7 @@ begin
     join public.work_assignments w on w.id=s.assignment_id
     left join public.assignment_session_locations ci on ci.session_id=s.id and ci.event_type='check_in'
     left join public.assignment_session_locations co on co.session_id=s.id and co.event_type='check_out'
-    where (p_project is null and s.worker_id=auth.uid() or p_project is not null and s.project_id=p_project and (can_manage or s.worker_id=auth.uid()))
+    where (p_project is null and s.worker_id=auth.uid() or p_project is not null and s.project_id=p_project and (can_oversee or s.worker_id=auth.uid()))
       and s.work_date between p_from and p_to
       and (p_status is null or s.status=p_status)
     order by s.work_date desc,s.check_in_captured_at desc,s.id
