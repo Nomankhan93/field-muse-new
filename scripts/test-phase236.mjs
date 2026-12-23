@@ -34,7 +34,9 @@ ok('routing does not become an authorization boundary',()=>{
   const routes=readFileSync('src/app/routes.ts','utf8'),shell=readFileSync('src/app/AppShell.tsx','utf8');
   assert.match(shell,/resolveWorkspace\(access,browserRoute\.scopeHint\)/);
   assert.match(shell,/nav\.some\(\(\[name\]\)=>name===requested\)/);
-  assert.match(shell,/from\("survey_projects"\)\.select\("\*"\)\.eq\("id",projectId\)\.maybeSingle\(\)/);
+  assert.match(shell,/const query=db!\.from\("survey_projects"\)\.select\("\*"\)\.eq\("id",projectId\);/);
+  assert.match(shell,/if\(organizationWorkspace\)query\.eq\('organization_id',scope\);/);
+  assert.match(shell,/query\.maybeSingle\(\)/);
   assert.doesNotMatch(routes,/service_role|SUPABASE_SERVICE_ROLE/);
 });
 

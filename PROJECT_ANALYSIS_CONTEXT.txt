@@ -202,10 +202,10 @@ Existing migration filenames are immutable historical ordering identifiers. New 
 - 20261013000720_serialized_closure_replay.sql
 
 ===== TEST / SOURCE INVENTORY =====
-Test scripts (scripts/test-*.mjs): 170
-TypeScript/TSX source files: 136
-Markdown docs: 423
-Inventory files (excluding local/build/temp/backup state): 944
+Test scripts (scripts/test-*.mjs): 180
+TypeScript/TSX source files: 137
+Markdown docs: 425
+Inventory files (excluding local/build/temp/backup state): 962
 
 ===== RELEASE COMMANDS =====
 npm run metadata:check

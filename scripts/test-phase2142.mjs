@@ -50,12 +50,12 @@ await ok('revoked workspace resolves an eligible scope instead of granting perso
  assert.match(app,/setScope\(resolved\)/);
  assert.match(
    app,
-   /const nextPage\s*=\s*routeMatches\s*&&\s*browserRoute\.page\s*\?\s*browserRoute\.page\s*:\s*workspaceHome\(resolved\)/,
+   /const nextPage = routeMatches && route\.page \? route\.page : workspaceHome\(resolved\)/,
  );
  assert.match(app, /setPageState\(nextPage\)/);
  assert.match(
    app,
-   /syncRoute\(\{\s*scope:\s*resolved,\s*page:\s*home\s*\},\s*true\)/,
+   /syncRoute\(\{scope:resolved,page:nextPage\},true\)/,
  );
 });
 await ok('mobile browser stabilization covers scoped team cards and responsive roster presentation',async()=>{
