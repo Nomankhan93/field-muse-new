@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const ui=readFileSync('src/features/payables/PayablesWorkspace.tsx','utf8');
+const funding=readFileSync('src/features/finance/ProjectFundingWorkspace.tsx','utf8');
+const types=readFileSync('src/lib/supabase/database.types.ts','utf8');
+assert.match(ui,/preview_work_amendment/);assert.match(ui,/p_version: amendmentQuote.reservation_version/);assert.match(ui,/p_request: amendmentRequests.current.keyFor/);assert.match(ui,/amendmentRequests.current.complete\(command\)/);
+console.log('PASS amendment UI uses server preview, version and stable intent key');
+for(const token of ['previous_rate','previous_cap','additional_hold','shortfall','name="cap"','name="expiry"'])assert.ok(ui.includes(token),token);
+console.log('PASS old and proposed terms, cap, expiry and shortfall are exposed');
+assert.match(ui,/Review the funding preview before offering.', false/);assert.match(ui,/STALE_VERSION\|INSUFFICIENT_FUNDING/);assert.match(ui,/Refresh funding preview/);
+console.log('PASS preview survives read-only refresh and stale errors retain the form');
+assert.match(funding,/releasable_amount == null/);assert.match(funding,/release_blocker/);assert.match(funding,/value === null \|\| value === undefined/);
+console.log('PASS unknown release availability remains unavailable rather than zero');
+assert.match(types,/offer_work_amendment:.*\n(?:.*\n)*?p_request\?: string \| null;/);assert.match(types,/preview_work_amendment:/);
+console.log('PASS generated types include the single amendment RPC contracts');

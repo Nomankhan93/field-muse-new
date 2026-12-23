@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const ui=readFileSync('src/features/finance/ProjectFundingWorkspace.tsx','utf8');
+let passed=0;const test=(name,fn)=>{fn();passed++;console.log(`PASS ${name}`)};
+test('closure caller submits the fresh server closure version',()=>{assert.match(ui,/p_version: snapshot\.version/);assert.doesNotMatch(ui,/p_version:\s*0/);assert.match(ui,/version: closure\.closure_version/)});
+test('operational and financial closure actions use separate server permissions',()=>{assert.match(ui,/closure\.can_operational_close/);assert.match(ui,/closure\.can_financial_finalize/)});
+test('financial blockers are role-safe and structured by currency',()=>{assert.match(ui,/financial_details_available/);assert.match(ui,/Project closure blockers/);assert.match(ui,/item\.currency/);assert.match(ui,/item\.blocks/)});
+test('final close is disabled until all-currency fully_closed_ready is true',()=>{assert.match(ui,/closure\.fully_closed_ready/);assert.match(ui,/closure\.operationally_complete_ready/)});
+test('pre-F financially final projects surface mandatory reviewed certification',()=>{assert.match(ui,/closure_financial_review_required/);assert.match(ui,/audited reopen\/review/)});
+console.log(`\n${passed} FieldLance 2.43.1-F closure UI scenarios passed.`);

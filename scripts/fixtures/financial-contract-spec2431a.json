@@ -1,0 +1,86 @@
+{
+  "release": "2.43.1-A",
+  "status": "specification_only",
+  "authoritative_release_target": "2.43.1",
+  "baseline": {
+    "package": "2.43.0",
+    "migration_count": 89,
+    "migration_head": "20261013000600_data_integrity_reporting_security_fix.sql"
+  },
+  "principles": {
+    "finite_paid_liability": "Every new paid offer must have a finite server-authoritative maximum liability before it is issued.",
+    "one_owner_per_protected_amount": "Each protected amount belongs to exactly one unresolved liability bucket at a time.",
+    "no_double_money_move": "Changing liability representation never posts the same monetary movement twice.",
+    "currency_isolation": "Conservation, funding sufficiency and closure are evaluated independently per currency.",
+    "exact_server_math": "Authoritative liability calculations use PostgreSQL NUMERIC, never client floating point or client-calculated available funding.",
+    "unknown_is_not_zero": "Unknown legacy exposure is review-required and cannot be treated as free reserve.",
+    "evidence_survives_finance_failure": "Eligible attendance, survey and claim evidence is preserved when financial realization cannot complete.",
+    "release_requires_proof": "Funds become free only after the server proves that no unresolved obligation owns the protected amount.",
+    "idempotent_mutations": "The same request identity with the same canonical payload returns the same outcome; reuse with a different payload is rejected.",
+    "coordinated_activation": "Development phases may be separate, but production activation must never expose an intermediate state that violates conservation, ownership, release or concurrency invariants."
+  },
+  "rounding": {
+    "currency_code": "Uppercase three-letter code; currencies never net against each other.",
+    "accepted_compensation_rate_precision": 2,
+    "ledger_amount_precision": 4,
+    "rule": "Rates and amounts are converted and multiplied in PostgreSQL NUMERIC. Contract maximums and deltas are rounded once to four decimal places at the financial-liability boundary. Stored NUMERIC values are compared exactly; no epsilon tolerance is allowed.",
+    "note": "FieldLance currently uses uniform four-decimal finance precision rather than an ISO minor-unit metadata table. A future currency-precision model must be an explicit migration and cannot silently reinterpret accepted terms."
+  },
+  "compensation": {
+    "fixed_assignment": {
+      "payable_unit_kind": "fixed",
+      "maximum_units": 1,
+      "maximum_liability": "accepted_rate",
+      "realization": "A valid completed paid fixed assignment must deterministically produce or remain blocked by one unresolved fixed entitlement until resolved."
+    },
+    "daily_rate": {
+      "payable_unit_kind": "approved_day",
+      "maximum_units_field": "max_payable_days",
+      "maximum_liability": "accepted_rate * max_payable_days",
+      "realization": "Each independently approved eligible attendance day consumes one authorized day at the accepted effective rate for that day."
+    },
+    "per_verified_survey": {
+      "payable_unit_kind": "approved_verified_response",
+      "maximum_units_field": "max_payable_survey_units",
+      "maximum_liability": "accepted_rate * max_payable_survey_units",
+      "realization": "Each unique independently approved payable-producing response consumes one authorized unit. Rejected or correction-required responses do not consume a final payable unit; duplicate payable realization is forbidden.",
+      "operational_target_is_not_cap": true
+    }
+  },
+  "release_conditions": {
+    "offer_declined_or_expired_pre_work": "The unused offer reservation may return to free reserve after the terminal offer state wins under lock.",
+    "active_contract_cancelled": "Only future authorization proven unused may return to free reserve; earned, submitted, pending-review, disputed or otherwise unresolved obligations remain protected.",
+    "amendment_declined_expired_cancelled": "Only the incremental amendment hold may return to free reserve.",
+    "payable_reversal": "A reversal does not imply release. Duplicate removal may free protection; re-review, replacement, dispute or correction must retain or transfer protection as applicable.",
+    "settlement": "Payment moves realized liability from committed to spent without consuming contract authorization a second time.",
+    "legacy_unknown": "Never automatically release. Resolution requires explicit review/correction evidence."
+  },
+  "lock_protocol": {
+    "target_order": [
+      "project-and-currency serialization boundary",
+      "opportunity/envelope and assignment/contract/amendment rows",
+      "source evidence and payable-unit rows in a documented compatible order",
+      "finance account rows ordered deterministically by account id",
+      "reservation/event state writes"
+    ],
+    "compatibility_rule": "Before implementing the target order in Phase B, inventory existing source-row lock paths. No helper may acquire the project/currency serialization boundary after holding a lower-order row if another path acquires them in the opposite order.",
+    "closure_rule": "Final closure uses the same serialization boundary as every operation that can create, realize, reverse, release or reopen an obligation."
+  },
+  "idempotency": {
+    "required_fields": ["request_id", "operation_type", "canonical_payload_identity", "result_identity"],
+    "same_request_same_payload": "return the original outcome without a duplicate monetary or reservation event",
+    "same_request_different_payload": "reject with an explicit idempotency payload mismatch error"
+  },
+  "legacy_states": [
+    "known_covered",
+    "known_underfunded",
+    "unknown_review_required",
+    "eligible_terminal"
+  ],
+  "activation": {
+    "phase_a": "specification and characterization only",
+    "phase_b": "additive reservation/security/concurrency foundation; existing safeguards remain active",
+    "c1_c2_d_e_f": "may be developed separately but must not be independently production-enabled unless the intermediate system satisfies the full invariants",
+    "final": "2.43.1 is production-certifiable only after populated upgrade rehearsal, real PostgreSQL concurrency evidence and final finance/security preflight"
+  }
+}

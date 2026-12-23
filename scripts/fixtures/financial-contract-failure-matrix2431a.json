@@ -1,0 +1,104 @@
+{
+  "release": "2.43.1-A",
+  "mode": "living_characterization",
+  "scenarios": [
+    {
+      "id": "FC-A01",
+      "title": "Paid publication cannot bypass funding because a RESERVED account is missing",
+      "phase": "C1",
+      "invariants": ["finite_paid_liability", "unknown_is_not_zero"],
+      "detector": "publication_missing_account_bypass"
+    },
+    {
+      "id": "FC-A02",
+      "title": "Paid publication exposure includes authoritative daily/survey unit caps",
+      "phase": "C1",
+      "invariants": ["finite_paid_liability", "exact_server_math"],
+      "detector": "publication_exposure_ignores_unit_caps"
+    },
+    {
+      "id": "FC-A03",
+      "title": "Recruitment envelope allocation transfers protection instead of duplicating it",
+      "phase": "C1/C2",
+      "invariants": ["one_owner_per_protected_amount", "no_double_money_move"],
+      "detector": "opportunity_commitment_is_single_aggregate_bucket"
+    },
+    {
+      "id": "FC-A04",
+      "title": "Every paid formal-offer path creates or transfers an authoritative contract reservation",
+      "phase": "C2",
+      "invariants": ["finite_paid_liability", "one_owner_per_protected_amount"],
+      "detector": "offer_path_has_no_contract_reservation"
+    },
+    {
+      "id": "FC-A05",
+      "title": "Acceptance verifies the same live hold and offer/contract version without reserving twice",
+      "phase": "C2",
+      "invariants": ["one_owner_per_protected_amount", "idempotent_mutations"],
+      "detector": "acceptance_has_no_hold_verification"
+    },
+    {
+      "id": "FC-A06",
+      "title": "Project funding release is limited to authoritative free reserve after all protected liabilities",
+      "phase": "D",
+      "invariants": ["release_requires_proof", "unknown_is_not_zero"],
+      "detector": "release_checks_raw_reserved_balance_only"
+    },
+    {
+      "id": "FC-A07",
+      "title": "Rate/cap increases hold incremental liability before amendment acceptance",
+      "phase": "D",
+      "invariants": ["finite_paid_liability", "one_owner_per_protected_amount"],
+      "detector": "amendment_has_no_cap_or_incremental_hold"
+    },
+    {
+      "id": "FC-A08",
+      "title": "Authorized resolution top-ups remain possible after collection closes",
+      "phase": "D",
+      "invariants": ["release_requires_proof", "evidence_survives_finance_failure"],
+      "detector": "closed_project_resolution_topup_blocked"
+    },
+    {
+      "id": "FC-A09",
+      "title": "Payable realization atomically changes protection representation without double-moving money",
+      "phase": "E",
+      "invariants": ["no_double_money_move", "one_owner_per_protected_amount"],
+      "detector": "payable_bridge_not_linked_to_contract_protection"
+    },
+    {
+      "id": "FC-A10",
+      "title": "Fixed completion cannot disappear from closure because the fixed entitlement was never claimed",
+      "phase": "E/F",
+      "invariants": ["release_requires_proof", "evidence_survives_finance_failure"],
+      "detector": "fixed_entitlement_is_manual_and_not_closure_blocking"
+    },
+    {
+      "id": "FC-A11",
+      "title": "Financial closure reconciles every relevant currency and enforces a fresh closure version",
+      "phase": "F",
+      "invariants": ["currency_isolation", "coordinated_activation"],
+      "detector": "closure_is_pkr_only_and_version_unenforced"
+    },
+    {
+      "id": "FC-A12",
+      "title": "Expired-hold sweep limits only eligible rows and never starves later releasable rows",
+      "phase": "G",
+      "invariants": ["release_requires_proof", "idempotent_mutations"],
+      "detector": "sweep_limits_pending_before_release_eligibility"
+    },
+    {
+      "id": "FC-A13",
+      "title": "New paid contracts store explicit finite payable-unit authorization separate from operational target",
+      "phase": "C1/C2",
+      "invariants": ["finite_paid_liability", "exact_server_math"],
+      "detector": "no_explicit_contract_liability_cap"
+    },
+    {
+      "id": "FC-A14",
+      "title": "Offer/amendment financial mutations have payload-bound request identity",
+      "phase": "B/C2/D",
+      "invariants": ["idempotent_mutations"],
+      "detector": "offer_and_amendment_lack_payload_bound_request_identity"
+    }
+  ]
+}
