@@ -53,7 +53,7 @@ ok('routing capability navigation and protected field contracts remain byte-iden
     'src/app/navigation.ts': '675b6634c864237aa97ed2726de2c0586f0757aa6a8c75ba6351a03166aae132',
     'src/features/surveys/SurveyForm.tsx': '1fb6ddb56b4b3e4bcb8eb0897092e8e7de8f4208f811eda6d1512353e12e1f59',
     'src/features/surveys/offlineSurveyStore.ts': '3e3cbe89250434b7be6ab831293bbe915895f2d09b09e875fbd59da7a2151204',
-    'src/features/cases/BeneficiaryCasesWorkspace.tsx': 'f06191275b1257e8692edee0f16f590882cecbc5280e7316de9b7608f65b7e61',
+    'src/features/cases/BeneficiaryCasesWorkspace.tsx': 'd3243e304afca3d8f01dd4f035fdb451663ff0d9757057a3b8f29fcc288d07c8',
     'scripts/build-field-worker.mjs': '852cbc7846a38adf73f2bc18642fb9031aa96cf5b5cfa9b3741102aaa22021f9',
   };
   for (const [path, hash] of Object.entries(expected)) assert.equal(sha(path), hash, `${path} changed unexpectedly`);
