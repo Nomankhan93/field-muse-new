@@ -245,12 +245,15 @@ try{
     assert.equal(summary.matched,true);
 
     await db.exec('RESET ROLE');
+    // Historical unit must carry the real accepted-terms snapshot, as every
+    // production creation path writes via payable_effective_terms (D2/TEST-03).
     const legacyUnit=(await rows(
-      "insert into public.work_payable_units(assignment_id,source_kind,work_date,rate,currency,terms_snapshot,note,created_by,status) values($1,'day',$2,25,'PKR','{}'::jsonb,'Historical bridge fixture',$3,'approved') returning id",
+      "insert into public.work_payable_units(assignment_id,source_kind,work_date,rate,currency,terms_snapshot,note,created_by,status) select w.id,'day',$2,(app_private.payable_effective_terms(w,$2::date)->>'rate')::numeric,w.currency,app_private.payable_effective_terms(w,$2::date),'Historical bridge fixture',$3,'approved' from public.work_assignments w where w.id=$1 returning id",
       [assignment,dates.finish,ids.ngo],
     ))[0].id;
+    const legacyRate=Number((await rows('select rate from public.work_payable_units where id=$1',[legacyUnit]))[0].rate);
     await db.exec('alter table public.work_payable_events disable trigger work_payable_finance_bridge');
-    await db.query("insert into public.work_payable_events(unit_id,assignment_id,kind,amount,note,actor_id) values($1,$2,'accrual',25,'Historical accrual before bridge',$3)",[legacyUnit,assignment,ids.ngo]);
+    await db.query("insert into public.work_payable_events(unit_id,assignment_id,kind,amount,note,actor_id) values($1,$2,'accrual',$4,'Historical accrual before bridge',$3)",[legacyUnit,assignment,ids.ngo,legacyRate]);
     await db.exec('alter table public.work_payable_events enable trigger work_payable_finance_bridge');
 
     await as('ngo');
@@ -264,6 +267,23 @@ try{
     assert.equal(summary.matched,true);
     const again=await call('reconcile_project_payable_finance',[project,'PKR',100]);
     assert.equal(again.events_processed,0);
+  });
+
+  await ok('empty terms snapshot requires review instead of silent replay (D2/TEST-03)',async()=>{
+    await db.exec('RESET ROLE');await db.exec('BEGIN');
+    const badUnit=(await rows(
+      "insert into public.work_payable_units(assignment_id,source_kind,work_date,rate,currency,terms_snapshot,note,created_by,status) values($1,'day',$2,25,'PKR','{}'::jsonb,'Empty snapshot fixture',$3,'approved') returning id",
+      [assignment,dates.opp_end,ids.ngo],
+    ))[0].id;
+    await db.exec('alter table public.work_payable_events disable trigger work_payable_finance_bridge');
+    await db.query("insert into public.work_payable_events(unit_id,assignment_id,kind,amount,note,actor_id) values($1,$2,'accrual',25,'Empty snapshot accrual',$3)",[badUnit,assignment,ids.ngo]);
+    await db.exec('alter table public.work_payable_events enable trigger work_payable_finance_bridge');
+    await as('ngo');
+    await deny(()=>call('reconcile_project_payable_finance',[project,'PKR',100]),/PAYABLE_CAP_REVIEW_REQUIRED: candidate snapshot does not match accepted terms/);
+    await db.exec('ROLLBACK');await db.exec('RESET ROLE');
+    await as('ngo');
+    const clean=await call('reconcile_project_payable_finance',[project,'PKR',100]);
+    assert.equal(clean.events_processed,0);
   });
 
   await ok('finance bridge remains an aggregate accounting bridge and does not duplicate the worker entitlement or provider systems',async()=>{
