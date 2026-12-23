@@ -14,7 +14,7 @@ const packageJson=JSON.parse(read('package.json'));
 const lock=JSON.parse(read('package-lock.json'));
 
 await ok('2.43.0 data-integrity baseline remains registered in later compatible releases',async()=>{
-  assert.ok(packageJson.version==='2.43.0' || /^2\.43\.1(?:-[A-I](?:-r[1-9]\d*)?)?$/.test(packageJson.version));
+  assert.ok(packageJson.version==='2.43.0' || /^(?:2\.43\.1(?:-[A-I](?:-r[1-9]\d*)?)?|2\.44\.0)$/.test(packageJson.version));
   assert.equal(lock.version,packageJson.version);
   assert.equal(lock.packages[''].version,packageJson.version);
   assert.equal(packageJson.scripts['test:data-integrity-2430'],'node scripts/test-data-integrity2430.mjs');

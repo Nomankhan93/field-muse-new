@@ -8,7 +8,7 @@ let passed=0;
 const test=(name,fn)=>{fn();passed++;console.log(`PASS ${name}`);};
 
 test('2.43.1-F release and additive migration head are registered',()=>{
-  assert.match(pkg.version,/^2\.43\.1-(?:F|G|H(?:-r1)?|I)$/);
+  assert.match(pkg.version,/^(?:2\.43\.1-(?:F|G|H(?:-r1)?|I)|2\.44\.0)$/);
   assert.match(migration,/20261013000690/);
   assert.equal(pkg.scripts['test:closure-concurrency-2431f'],'node scripts/test-closure-concurrency2431f.mjs');
 });

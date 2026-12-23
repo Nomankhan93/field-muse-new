@@ -1,8 +1,8 @@
-# Current permissions note — FieldLance 2.43.1-I
+# Current permissions note — FieldLance 2.44.0
 
-[Stabilization candidate](PHASE-2.43.1-I.md) · [Upgrade](UPGRADE-2.43.1-I.md) · [Validation](VALIDATION-2.43.1-I.md)
+[Phase](PHASE-2.44.0.md) · [Upgrade](UPGRADE-2.44.0.md) · [Validation](VALIDATION-2.44.0.md)
 
-Head 00720. Production activation remains on hold. Existing grants and RPC signatures are unchanged.
+Migration head 00740 (103 migrations). Hosted DB not yet migrated; production still serves baseline 6518389. No real GPS / real money until 2.45/2.46 gates. Existing grants and RPC signatures are unchanged.
 
 ## Previous release H-r1
 

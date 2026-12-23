@@ -11,7 +11,7 @@ const funding=read('src/features/finance/ProjectFundingWorkspace.tsx');
 const types=read('src/lib/supabase/database.types.ts');
 let passed=0; async function ok(n,f){await f();passed++;console.log(`PASS ${n}`)}
 await ok('2.43.1-C coordinated release and C1 migration are registered',async()=>{
- assert.match(pkg.version,/^2\.43\.1-[C-I](?:-r\d+)?$/);assert.equal(lock.version,pkg.version);assert.equal(lock.packages?.['']?.version,pkg.version);
+ assert.match(pkg.version,/^(?:2\.43\.1-[C-I](?:-r\d+)?|2\.44\.0)$/);assert.equal(lock.version,pkg.version);assert.equal(lock.packages?.['']?.version,pkg.version);
  assert.ok(migrations.includes(name));assert.ok(migrations.includes('20261013000640_paid_offer_reservation.sql'));
  assert.equal(pkg.scripts['test:paid-publication-envelope-2431c1'],'node scripts/test-paid-publication-envelope2431c1.mjs');
 });

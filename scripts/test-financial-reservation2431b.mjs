@@ -14,7 +14,7 @@ let passed = 0;
 async function ok(name, fn) { await fn(); passed++; console.log(`PASS ${name}`); }
 
 await ok('2.43.1-B release and additive migration head are registered', async () => {
-  assert.match(pkg.version, /^2\.43\.1-[B-I](?:-r\d+)?$/);
+  assert.match(pkg.version, /^(?:2\.43\.1-[B-I](?:-r\d+)?|2\.44\.0)$/);
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages?.['']?.version, pkg.version);
   assert.equal(pkg.scripts['test:financial-reservation-2431b'], 'node scripts/test-financial-reservation2431b.mjs');

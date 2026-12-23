@@ -35,7 +35,7 @@ let passed = 0;
 const ok = (name, fn) => { fn(); passed += 1; console.log(`PASS ${name}`); };
 
 ok('2.42.11 UI contract remains registered under later integrity releases', () => {
-  assert.ok(['2.42.11','2.43.0'].includes(pkg.version) || /^2\.43\.1(?:-[A-I](?:-r\d+)?)?$/.test(pkg.version));
+  assert.ok(['2.42.11','2.43.0'].includes(pkg.version) || /^(?:2\.43\.1(?:-[A-I](?:-r\d+)?)?|2\.44\.0)$/.test(pkg.version));
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
   assert.equal(pkg.scripts['test:ui-consistency-24211'], 'node scripts/test-ui-consistency24211.mjs');

@@ -94,7 +94,7 @@ const detectors = {
 };
 
 await ok('2.43.1 financial contract specification remains registered across implementation phases', async () => {
-  assert.match(pkg.version, /^2\.43\.1(?:-[A-I])?(?:-r\d+)?$/);
+  assert.match(pkg.version, /^(?:2\.43\.1(?:-[A-I])?(?:-r\d+)?|2\.44\.0)$/);
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages?.['']?.version, pkg.version);
   assert.equal(pkg.scripts['test:financial-contract-2431a'], 'node scripts/test-financial-contract2431a.mjs');
