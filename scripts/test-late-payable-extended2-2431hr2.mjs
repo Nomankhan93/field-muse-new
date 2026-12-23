@@ -43,7 +43,14 @@ try {
  const migrations=readdirSync('supabase/migrations').filter(n=>n.endsWith('.sql')).sort();
  assert.equal(migrations.length,103);
  assert.deepEqual(migrations.slice(-2),['20261013000730_attendance_workspace_row_scope.sql','20261013000740_withdrawal_allocation_reversal_guard.sql']);
- const initial=mode==='populated-upgrade'?migrations.slice(0,-2):migrations;
+ // Populated-upgrade rehearses the FL-F01 forward pair by name, not by
+ // position: slice(-2) silently changed meaning when 00730/00740 landed,
+ // putting the F01 policy (00710) into the "before" state.
+ const upgradeFrom='20261013000700_operational_sweep_integration.sql';
+ const upgradePair=['20261013000710_dated_payable_limits.sql','20261013000720_serialized_closure_replay.sql'];
+ const upgradeIndex=migrations.indexOf(upgradeFrom);
+ assert.ok(upgradeIndex>=0&&migrations[upgradeIndex+1]===upgradePair[0]&&migrations[upgradeIndex+2]===upgradePair[1],'FL-F01 upgrade boundary migrations present in order');
+ const initial=mode==='populated-upgrade'?migrations.slice(0,upgradeIndex+1):migrations;
  for(const file of initial)sql(readFileSync('supabase/migrations/'+file,'utf8'));
  console.log('Initial migrations applied:',initial.length);
  function verifyHelpers(){
@@ -174,9 +181,12 @@ try {
   const early=await unit(dates.d0),late=await unit(dates.d1);await approve(late);await expectState(125,1);
   await refused(early,/PAYABLE_CAP_EXCEEDED/);
   const before=await snapshot();
-  for(const file of migrations.slice(-2))sql(readFileSync('supabase/migrations/'+file,'utf8'));
+  for(const file of upgradePair)sql(readFileSync('supabase/migrations/'+file,'utf8'));
   verifyHelpers();assert.deepEqual(await snapshot(),before,'Forward migration changed populated financial state');
   console.log('Populated 99-to-101 migration preserved historical state');
+  for(const file of migrations.slice(upgradeIndex+3))sql(readFileSync('supabase/migrations/'+file,'utf8'));
+  assert.deepEqual(await snapshot(),before,'Forward migration to head changed populated financial state');
+  console.log('Populated upgrade to head ('+migrations.length+' migrations) preserved historical state');
   await approve(early);const state=await expectState(225,2);assert.equal(Number(state.reservation.remaining_amount),25);
   assert.ok(state.admitted.some(x=>x.unit_id===late.id&&Number(x.cap)===2),'Prior authorization preserved');
  }else if(mode==='snapshot-mismatch'){
