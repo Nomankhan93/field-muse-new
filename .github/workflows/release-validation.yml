@@ -24,6 +24,8 @@ jobs:
           node-version: '24.22.0'
           cache: npm
       - run: npm ci
+      - run: docker pull postgres:17
+      - run: npx --no-install playwright install --with-deps chromium
       - run: npm audit --audit-level=high
       - run: npm run certify:2431h -- --report-dir=.fieldlance-certification/2.43.1-I
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
