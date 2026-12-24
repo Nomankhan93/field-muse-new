@@ -7,6 +7,7 @@ import { geographyPath } from "../geography/model";
 import { reportDiagnostic, userFacingError } from "../../lib/observability";
 import { Alert, BottomSheet, Button, Card, Field, FilterBar, MetricCard, Select, StatusBadge } from "../../components/ui/FieldLanceUI";
 import styles from "./FieldOperationsMap.module.css";
+import "maplibre-gl/dist/maplibre-gl.css";
 
 type Quality = "within_assigned_area" | "outside_assigned_area" | "poor_accuracy" | "location_unavailable" | "unable_to_determine";
 type Layer = "survey" | "attendance_check_in" | "attendance_check_out" | "case_follow_up";
@@ -71,9 +72,9 @@ type MapLibreGlobal = {
   LngLatBounds: new () => any;
 };
 
-const MAPLIBRE_VERSION = "6.11.2";
-const MAPLIBRE_MODULE = `https://unpkg.com/maplibre-gl@${MAPLIBRE_VERSION}/dist/maplibre-gl.mjs`;
-const MAPLIBRE_CSS = `https://unpkg.com/maplibre-gl@${MAPLIBRE_VERSION}/dist/maplibre-gl.css`;
+// SEC-03 (2.45.0): MapLibre is bundled from the exact-pinned npm dependency
+// (maplibre-gl 6.11.2 in package.json) instead of a runtime CDN load, so the
+// CSP needs no third-party script/style origin.
 const BASEMAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 const PAGE_SIZE = 200;
 const mapRpc = rpc as unknown as (name: string, args: Record<string, unknown>) => Promise<unknown>;
@@ -127,14 +128,7 @@ function filterCount(values: { from: string; to: string; worker: string; geo: st
 let mapLibrePromise: Promise<MapLibreGlobal> | null = null;
 function ensureMapLibre() {
   if (mapLibrePromise) return mapLibrePromise;
-  if (!document.querySelector(`link[data-fieldlance-maplibre="${MAPLIBRE_VERSION}"]`)) {
-    const css = document.createElement("link");
-    css.rel = "stylesheet";
-    css.href = MAPLIBRE_CSS;
-    css.dataset.fieldlanceMaplibre = MAPLIBRE_VERSION;
-    document.head.appendChild(css);
-  }
-  mapLibrePromise = import(/* @vite-ignore */ MAPLIBRE_MODULE)
+  mapLibrePromise = import("maplibre-gl")
     .then(module => module as unknown as MapLibreGlobal)
     .catch(error => { mapLibrePromise = null; throw error; });
   return mapLibrePromise;

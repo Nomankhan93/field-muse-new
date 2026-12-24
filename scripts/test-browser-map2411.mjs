@@ -17,7 +17,7 @@ try{
  browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE}:{}),args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']});
  const context=await browser.newContext(),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  page.setDefaultTimeout(10000);
- await page.route('https://unpkg.com/**',route=>route.abort());
+ await page.route('https://tiles.openfreemap.org/**',route=>route.abort()); // SEC-03: renderer is bundled; simulate basemap failure instead
  await page.goto(origin);
  await page.getByText('Basemap unavailable',{exact:true}).waitFor();
  await page.getByText('Evidence 1',{exact:true}).waitFor();

@@ -204,10 +204,10 @@ Existing migration filenames are immutable historical ordering identifiers. New 
 - 20261013000740_withdrawal_allocation_reversal_guard.sql
 
 ===== TEST / SOURCE INVENTORY =====
-Test scripts (scripts/test-*.mjs): 181
+Test scripts (scripts/test-*.mjs): 182
 TypeScript/TSX source files: 137
-Markdown docs: 428
-Inventory files (excluding local/build/temp/backup state): 968
+Markdown docs: 429
+Inventory files (excluding local/build/temp/backup state): 970
 
 ===== RELEASE COMMANDS =====
 npm run metadata:check
