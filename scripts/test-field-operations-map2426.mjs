@@ -53,8 +53,8 @@ ok('the authoritative server-side field_operations_map_page contract remains in 
 });
 
 ok('MapLibre 6.11.2 and OpenFreeMap Liberty remain the renderer/provider', () => {
-  assert.match(mapUi, /MAPLIBRE_VERSION = "6\.11\.2"/);
-  assert.match(mapUi, /maplibre-gl\.mjs/);
+  assert.equal(pkg.dependencies?.['maplibre-gl'],'6.11.2');
+  assert.match(mapUi, /import\(\"maplibre-gl\"\)/); assert.doesNotMatch(mapUi, /unpkg/);
   assert.match(mapUi, /tiles\.openfreemap\.org\/styles\/liberty/);
   assert.doesNotMatch(mapUi, /google\.maps|maps\.googleapis|mapboxgl/i);
 });

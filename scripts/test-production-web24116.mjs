@@ -38,8 +38,9 @@ ok('production responses define a restrictive security-header baseline',()=>{
 
 ok('CSP blocks framing and plugins while allowing only current runtime dependencies',()=>{
   const csp=securityHeaders['Content-Security-Policy'];
-  for(const required of ["default-src 'self'","base-uri 'self'","frame-ancestors 'none'","frame-src 'none'","form-action 'self'","object-src 'none'","worker-src 'self' blob:","https://*.supabase.co","wss://*.supabase.co","https://tiles.openfreemap.org","https://unpkg.com"]) assert.match(csp,new RegExp(required.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
+  for(const required of ["default-src 'self'","base-uri 'self'","frame-ancestors 'none'","frame-src 'none'","form-action 'self'","object-src 'none'","worker-src 'self' blob:","https://*.supabase.co","wss://*.supabase.co","https://tiles.openfreemap.org"]) assert.match(csp,new RegExp(required.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
   assert.doesNotMatch(csp,/unsafe-eval/);
+  assert.doesNotMatch(csp,/unpkg/,'SEC-03: CSP must not allow a CDN script/style origin; MapLibre is bundled');
   assert.doesNotMatch(csp,/script-src[^;]*\*/);
 });
 

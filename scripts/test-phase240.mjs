@@ -22,8 +22,8 @@ await ok('2.40 reuses operational evidence instead of creating a parallel locati
 
 await ok('MapLibre is keyless and isolated from the location authority',async()=>{
   assert.match(mapUi,/MapLibre/);
-  assert.match(mapUi,/MAPLIBRE_VERSION = "6\.11\.2"/);
-  assert.match(mapUi,/maplibre-gl\.mjs/);
+  assert.equal(JSON.parse(readFileSync('package.json','utf8')).dependencies?.['maplibre-gl'],'6.11.2');
+  assert.match(mapUi,/import\(\"maplibre-gl\"\)/); assert.doesNotMatch(mapUi,/unpkg/);
   assert.match(mapUi,/tiles\.openfreemap\.org\/styles\/liberty/);
   assert.doesNotMatch(mapUi,/google\.maps|maps\.googleapis|GOOGLE_MAP/i);
   assert.match(migration,/app_private\.location_quality/);
