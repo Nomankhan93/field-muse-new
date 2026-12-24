@@ -25,6 +25,13 @@ try{
  const applicationCard=()=>page.locator('#workforce-application-'+id(10));
 
  const noOverflow=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'page must fit viewport');
+ // SurveyForm.reveal() focuses inside requestAnimationFrame, so wait for the
+ // intended focus to land instead of asserting activeElement immediately
+ // after the click (which races the animation frame).
+ const assertFocused=async locator=>{
+  await page.waitForFunction(el=>el===document.activeElement,await locator.elementHandle());
+  assert.equal(await locator.evaluate(el=>el===document.activeElement),true);
+ };
  for(const width of [360,390,430]){
   stage='mobile hierarchy '+width;await page.setViewportSize({width,height:844});
   await go('/app/work/opportunities','worker','apply');
@@ -94,7 +101,7 @@ try{
   const form=page.getByRole('heading',{name:'Collect a survey',exact:true}).locator('xpath=ancestor::form[1]');
   if(await page.getByRole('button',{name:'Discard draft',exact:true}).count()){page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Discard draft',exact:true}).click()}
   await form.getByRole('button',{name:'Save draft',exact:true}).click();
-  assert.equal(await form.getByLabel('I explained this notice and obtained informed consent').evaluate(el=>el===document.activeElement),true);
+  await assertFocused(form.getByLabel('I explained this notice and obtained informed consent'));
   await form.getByRole('button',{name:'Next section'}).click();
   assert.equal(await form.locator('[data-survey-section=consent]').isVisible(),true);
   assert.equal(await page.evaluate(()=>window.savedSurveys.length),0);
@@ -110,7 +117,7 @@ try{
   await form.getByLabel('Relationship to person',{exact:true}).fill('Parent');
   await form.getByRole('button',{name:'Next section'}).click();
   await form.getByRole('button',{name:'Next section'}).click();
-  assert.equal(await form.getByLabel('Person name',{exact:true}).evaluate(el=>el===document.activeElement),true);
+  await assertFocused(form.getByLabel('Person name',{exact:true}));
   await form.getByLabel('Person name',{exact:true}).fill('Person Example');
   await form.getByLabel('Birth date (leave blank if unknown)',{exact:true}).fill('1990-01-01');
   await form.getByLabel('Household label',{exact:true}).fill('Household example');
@@ -147,7 +154,7 @@ try{
   await form.getByLabel('I reviewed the answers with the respondent before submitting.').check();
   await form.getByRole('button',{name:'Submit for review',exact:true}).click();
   await form.getByText('Contact phone: use 7–15 digits, optional leading +',{exact:true}).waitFor();
-  assert.equal(await form.getByLabel('Contact phone',{exact:false}).evaluate(el=>el===document.activeElement),true);
+  await assertFocused(form.getByLabel('Contact phone',{exact:false}));
   assert.equal(await page.evaluate(()=>window.savedSurveys.length),0);
   await form.getByLabel('Contact phone',{exact:false}).fill('+923001234567');
   await form.getByRole('button',{name:'Next section'}).click();

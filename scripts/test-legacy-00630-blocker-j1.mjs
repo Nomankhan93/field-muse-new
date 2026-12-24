@@ -1,6 +1,6 @@
 // Diagnostic only: investigate the known historical 00630 ordering defect in a disposable PostgreSQL container. Never produces release acceptance evidence.
 import assert from 'node:assert/strict';
-import {spawnSync} from 'node:child_process';
+import {spawn,spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -82,13 +82,26 @@ try {
  assert.ok(count>0,'Fixture must contain pre-00630 paid snapshots');
  console.log('Legacy paid snapshots that violate the initial default-state constraint: '+count);
  const verify=reconciliationGuard(baseline,before);
- const attempt=entries=>spawnSync('docker',psql,{input:'begin;\n'+guardedMigrationSql(original.sha256,entries)+'\n'+verify+'\nselect 1/0;\nrollback;',encoding:'utf8',maxBuffer:64*1024*1024});
+ // psql exits at the expected mid-stream error without consuming the rest
+ // of the large input; spawnSync surfaces that as an EPIPE error instead of
+ // the child's exit status/stderr. Feed stdin asynchronously and ignore
+ // EPIPE so the assertions below judge the actual psql result.
+ const attempt=entries=>new Promise((resolveAttempt,rejectAttempt)=>{
+  const child=spawn('docker',psql);
+  let stdout='',stderr='';
+  child.stdout.setEncoding('utf8');child.stderr.setEncoding('utf8');
+  child.stdout.on('data',chunk=>{stdout+=chunk});child.stderr.on('data',chunk=>{stderr+=chunk});
+  child.on('error',rejectAttempt);
+  child.stdin.on('error',error=>{if(error.code!=='EPIPE')rejectAttempt(error)});
+  child.on('close',(status,signal)=>resolveAttempt({status,signal,stdout,stderr,error:undefined}));
+  child.stdin.end('begin;\n'+guardedMigrationSql(original.sha256,entries)+'\n'+verify+'\nselect 1/0;\nrollback;');
+ });
  const unchanged=()=>{
    assert.deepEqual(history(),original,'Migration history changed');
    assert.deepEqual(inventory(),beforeInventory,'Baseline inventory changed');
    assert.deepEqual(JSON.parse(sql(reconciliationSql(baseline,false))),before,'Financial state changed');
  };
- const rejected=attempt(pending);
+ const rejected=await attempt(pending);
  assert.ifError(rejected.error);assert.equal(rejected.signal,null);assert.notEqual(rejected.status,0);
  unchanged();
  console.log('Canonical attempt stderr: '+rejected.stderr.trim());
@@ -102,7 +115,7 @@ try {
  // Only a transaction that MUST fail at the final sentinel is attempted. The existing
  // repair helper supplies the bytes; the guarded executor records those exact bytes
  // inside the uncommitted transaction. No historical migration file is changed.
- const trial=attempt(pending.map(m=>m.version===canonical.version?variant:m));
+ const trial=await attempt(pending.map(m=>m.version===canonical.version?variant:m));
  assert.ifError(trial.error);assert.equal(trial.signal,null);assert.notEqual(trial.status,0);
  unchanged();
  console.log('Diagnostic variant stderr: '+trial.stderr.trim());
