@@ -1,8 +1,8 @@
-# Current release: FieldLance 2.44.0
+# Current release: FieldLance 2.45.0
 
-[Phase](docs/PHASE-2.44.0.md) · [Upgrade](docs/UPGRADE-2.44.0.md) · [Validation](docs/VALIDATION-2.44.0.md)
+[Phase](docs/PHASE-2.45.0.md) · [Upgrade](docs/UPGRADE-2.45.0.md) · [Validation](docs/VALIDATION-2.45.0.md) · [Exit checklist](docs/RELEASE-2.45.0-EXIT.md)
 
-Migration head 00750 (104 migrations). Hosted DB not yet migrated; production still serves baseline 6518389. No real GPS / real money until 2.45/2.46 gates. Existing grants and RPC signatures are unchanged.
+Migration head 00800 (109 migrations). 2.45.0 code-side complete (WP-1..WP-8); hosted migrations 00760-00800, hosted Auth MFA/rate limits, PKCE coordination and job scheduling remain owner exit items (docs/RELEASE-2.45.0-EXIT.md). Real-ID intake, real GPS and real money stay OFF.
 
 ## Previous release H-r1
 
