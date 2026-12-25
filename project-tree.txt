@@ -547,6 +547,7 @@
 ./scripts/test-closure-ui2431f.mjs
 ./scripts/test-closure2431f.mjs
 ./scripts/test-collection-dates2415.mjs
+./scripts/test-consent-retention245.mjs
 ./scripts/test-contract-realization2431e.mjs
 ./scripts/test-corrective2411.mjs
 ./scripts/test-correctness2414.mjs
@@ -807,6 +808,8 @@
 ./src/features/payments/MockEWalletSandbox.tsx
 ./src/features/payments/walletCapabilities.ts
 ./src/features/payments/WithdrawalOperationsWorkspace.tsx
+./src/features/privacy
+./src/features/privacy/ConsentRetentionPanel.tsx
 ./src/features/projects
 ./src/features/projects/ProjectActivity.tsx
 ./src/features/projects/ProjectDocuments.tsx
@@ -893,6 +896,7 @@
 ./src/features/workspaces
 ./src/features/workspaces/access.ts
 ./src/lib
+./src/lib/consentLedger.ts
 ./src/lib/files
 ./src/lib/files/validateFile.ts
 ./src/lib/mfaStepUp.ts
@@ -1020,6 +1024,7 @@
 ./supabase/migrations/20261013000740_withdrawal_allocation_reversal_guard.sql
 ./supabase/migrations/20261013000750_fin01_generic_reversal_bypass.sql
 ./supabase/migrations/20261013000760_mfa_audit_recovery.sql
+./supabase/migrations/20261013000770_consent_ledger_retention.sql
 ./supabase/snippets
 ./supabase/snippets/.gitkeep
 ./tsconfig.json

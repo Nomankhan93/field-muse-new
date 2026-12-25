@@ -112,6 +112,7 @@ import { db, rpc } from "../lib/supabase/client";
 import { reportDiagnostic, userFacingError } from "../lib/observability";
 import { revokeOtherSessions, type SignOutScope } from "../lib/sessionRevocation";
 import { MfaSecurityPanel } from "../features/auth/MfaSecurityPanel";
+import { ConsentRetentionPanel } from "../features/privacy/ConsentRetentionPanel";
 import { evaluateStepUp, gatedCapabilityForPage, isStepUpBlocking, loadMfaState, readOrStartGrace, type MfaClient, type StepUpDecision } from "../lib/mfaStepUp";
 import type { Database } from "../lib/supabase/database.types";
 import { Row } from "../shared/legacyTypes";
@@ -179,6 +180,7 @@ export function Workspace({ session, openField }: { session: Session; openField:
     [orgEdit, setOrgEdit] = useState<Row | null>(null),
     [menu, setMenu] = useState(false),
     [showMfaPanel, setShowMfaPanel] = useState(false),
+    [showPrivacyPanel, setShowPrivacyPanel] = useState(false),
     [mfaDecision, setMfaDecision] = useState<StepUpDecision | null>(null),
     [mfaGateRevision, setMfaGateRevision] = useState(0),
     [geographies, setGeographies] = useState<Geo[]>([]),
@@ -1000,6 +1002,10 @@ export function Workspace({ session, openField }: { session: Session; openField:
           <ShieldCheck size={17} />
           <span>Security (MFA)</span>
         </button>
+        <button className="logout" onClick={()=>setShowPrivacyPanel(v=>!v)} title="Privacy & consent" aria-label="Privacy & consent" aria-expanded={showPrivacyPanel}>
+          <ShieldCheck size={17} />
+          <span>Privacy &amp; consent</span>
+        </button>
         <button className="logout" onClick={()=>void signOutOtherDevices()} title="Sign out other devices" aria-label="Sign out other devices">
           <ShieldCheck size={17} />
           <span>Sign out other devices</span>
@@ -1065,6 +1071,7 @@ export function Workspace({ session, openField }: { session: Session; openField:
           {access.enrollment === 'legacy' && <div className="notice" role="status">Your existing Field Worker access has been preserved. Confirm if you want to use this workspace. <button disabled={busy} onClick={() => void beginOnboarding('worker')}>Confirm Field Worker enrollment</button></div>}
           {accessWorkspace && <section className="panel"><h2>No operational workspace is currently available</h2><p>Your membership may be inactive or your onboarding may be incomplete. Organization members need an authorized admin or project assignment for operational access.</p><button disabled={busy} onClick={() => void beginOnboarding('organization')}>Register an Organization</button><button disabled={busy} onClick={() => void beginOnboarding('worker')}>Join as Field Worker</button><button onClick={() => void load()}>Refresh access</button></section>}
           {showMfaPanel && <MfaSecurityPanel userId={session.user.id} onSatisfied={()=>setMfaGateRevision(v=>v+1)} />}
+          {showPrivacyPanel && <ConsentRetentionPanel userId={session.user.id} canManageRetention={Boolean(managePlatformOperations)} />}
           {gatedCapability && mfaDecision?.decision === "allow-grace" && <div className="notice" role="status">Two-factor authentication will be required for this area in {mfaDecision.graceDaysRemaining} day{mfaDecision.graceDaysRemaining === 1 ? "" : "s"}. <button type="button" className="secondary" onClick={()=>setShowMfaPanel(true)}>Enroll now</button></div>}
           {gatedCapability && mfaDecision?.decision === "allow-unavailable" && <div className="notice" role="status">{mfaDecision.message}</div>}
           {mfaBlocked && gatedCapability && <MfaSecurityPanel userId={session.user.id} gatedCapability={gatedCapability} onSatisfied={()=>setMfaGateRevision(v=>v+1)} />}

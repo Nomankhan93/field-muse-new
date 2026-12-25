@@ -14,8 +14,8 @@ turn on real identity-document intake, real GPS, or real money by itself.
 | Scope item | State | Evidence |
 |---|---|---|
 | Beneficiary/worker identity lifecycle | Partial | Worker documents UI with review (`src/features/volunteers/Documents.tsx`, "Identity documents are optional"); no CNIC/national-ID model, no identity lifecycle states, no duplicate-identity matching in code/migrations |
-| Consent capture/versioning | Partial | Project policy consent version/notice + immutable policy revisions (`supabase/migrations/20260926000100_governance_verification.sql`, `ProjectGovernance.tsx`); survey consent + attachment consent authority (`SurveyForm.tsx`, `CaptureFields.tsx`); no per-subject consent ledger, withdrawal, or consent-version pinning per record |
-| Retention enforcement (FE-09) | Partial (policy only) | `retention_days` published per policy; UI states "deletion and exports are not automated" — no enforcement job, legal hold, or deletion proof |
+| Consent capture/versioning | Done in WP-4 (code-side) | Per-subject append-only ledger migration 00770 + `src/lib/consentLedger.ts` / privacy panel; hosted apply pending (see WP-4). Was: | Project policy consent version/notice + immutable policy revisions (`supabase/migrations/20260926000100_governance_verification.sql`, `ProjectGovernance.tsx`); survey consent + attachment consent authority (`SurveyForm.tsx`, `CaptureFields.tsx`); no per-subject consent ledger, withdrawal, or consent-version pinning per record |
+| Retention enforcement (FE-09) | Done in WP-4 (code-side) | Enforcement function + legal hold + deletion proof in migration 00770; hosted apply + scheduling pending (see WP-4). Was: | `retention_days` published per policy; UI states "deletion and exports are not automated" — no enforcement job, legal hold, or deletion proof |
 | Document quarantine + scanning | Absent | No quarantine state; `Documents.tsx` states "server-side malware scanning is not part of this release" |
 | MFA + step-up (by capability) | Done in WP-3 (code-side) | TOTP enrollment + AAL2 step-up in `src/lib/mfaStepUp.ts` / `MfaSecurityPanel.tsx`, audit+recovery migration 00760; hosted MFA enablement + server RPC guard still pending (see WP-3) |
 | PKCE migration (SEC-02) | Absent | `src/lib/supabase/client.ts`: `flowType: "implicit"`, `detectSessionInUrl: true` |
@@ -125,10 +125,53 @@ turn on real identity-document intake, real GPS, or real money by itself.
     grace has expired for privileged accounts, gate finance-sensitive RPCs
     on `app_private.jwt_aal() = 'aal2'` (helper already shipped) with
     negative tests, in its own migration.
-- **WP-4 Consent ledger + retention enforcement (FE-09):** per-subject
-  consent capture/version/withdrawal, retention enforcement with legal hold
-  and deletion proof. Needs owner retention periods (D-245-3). Migration
-  slot after 00750, pins updated in the same change.
+- **WP-4 Consent ledger + retention enforcement (FE-09): done (code-side).**
+  D-245-3 periods adopted under owner standing autonomy (2026-12-24):
+  identity documents deleted 90 days after the verification decision unless
+  legal hold; consent records retained life-of-consent + 1 year after
+  withdrawal (active consent never auto-deleted); attendance/GPS raw
+  coordinates 12 months then aggregate-only; finance per accounting law, no
+  automated finance deletion. Migration
+  `20261013000770_consent_ledger_retention.sql` (head 00770 / 106 migrations,
+  pins updated) adds append-only `consent_ledger` (subject type/id, purpose,
+  consent version pinned, granted/withdrawn events, capture channel, actor;
+  RLS subject-own + org NGO-admin + platform-admin read, no update/delete,
+  trigger-enforced), seeded `retention_policies`, `legal_holds`,
+  `retention_deletion_proofs` (counts + ids hash, never content), and
+  `app_private.retention_enforce` behind service-role-only
+  `run_retention_enforcement` (dry-run default, batch-limited, idempotent)
+  plus admin-only dry-run `retention_preview`. Schema mapping: identity
+  documents are `volunteer_documents` kind='identity' (no separate identity
+  table exists; real-ID intake stays OFF) — enforcement moves aged decided
+  rows to the existing 'deleting' state and scrubs file_name/review_note;
+  raw GPS is `assignment_session_locations` coordinates, nulled with a
+  `coordinates_redacted_at` marker while session/quality/permission
+  aggregates are preserved. `src/lib/consentLedger.ts` + Privacy & consent
+  panel (own history, grant/withdraw; retention policy/dry-run/proof log
+  gated to `managePlatformOperations`) degrade gracefully until 00770 is
+  hosted. Survey-form capture into the ledger is deliberately not wired yet:
+  survey submission runs through the offline queue, so ledger recording
+  there needs its own idempotency design; the helper supports
+  beneficiary/survey_form capture when that lands. Covered by
+  `npm run test:consent-retention-245` (11 scenarios incl. RLS negatives,
+  90-day/12-month boundaries, legal hold, idempotent re-run) in `npm test`.
+  - **Hosted steps still required (owner/hosted, not code):**
+    1. Apply migration 00770 to the hosted database (with any pending
+       00730–00760 set). Until then the privacy panel shows a clear
+       "not available yet" notice and records nothing.
+    2. Verify a dry run first: platform admin opens Privacy & consent →
+       retention dry-run preview (or service role calls
+       `run_retention_enforcement(true, 500)`); confirm counts and the
+       proof-log rows look right before any apply.
+    3. Schedule the job (pg_cron or hosted scheduler) to call
+       `run_retention_enforcement(false, 500)` as service role on a daily
+       cadence; keep batch limit bounded and monitor proof rows.
+    4. Storage cleanup: identity documents moved to state 'deleting' still
+       hold bytes in bucket `poem-private-documents` under their retained
+       `object_path`; delete those objects with a service-role storage job
+       (reads are already blocked by state) and confirm object absence.
+    5. Place/release legal holds only as platform admin via
+       `legal_holds` (reason required); a global hold stops all classes.
 - **WP-5 Document quarantine + scanning:** quarantine state, scan-before-
   release, hash pinning. Needs owner scanning choice (D-245-1). Real-ID
   intake remains OFF after this WP until the release gate passes.
@@ -146,8 +189,9 @@ turn on real identity-document intake, real GPS, or real money by itself.
   ClamAV service, or defer + keep intake OFF) and who pays/operates it.
 - **D-245-2 MFA policy: decided** (WP-3, under standing autonomy):
   capabilities, 14-day grace, and admin-verified recovery as above.
-- **D-245-3 Retention periods:** per data class (identity docs, consent
-  records, attendance/GPS, finance), legal-hold rules.
+- **D-245-3 Retention periods: decided** (WP-4, under standing autonomy):
+  identity docs 90 days post-decision, consent life + 1 year, GPS raw
+  12 months, finance no automated deletion, legal hold blocks all.
 - **D-245-4 Hosted Auth evidence:** current hosted Auth config (flow,
   redirect allowlist, rate limits, session settings) exported/screenshot
   for WP-2/WP-7; PKCE switch steps in hosted dashboard coordinated with
@@ -165,7 +209,8 @@ turn on real identity-document intake, real GPS, or real money by itself.
   (WP-3 done, `test:mfa-245`; hosted enablement + server RPC guard remain
   as the WP-3 follow-ups above).
 - Consent withdrawal + retention enforcement proven on clone with
-  negative tests (legal hold blocks deletion).
+  negative tests (legal hold blocks deletion) — WP-4 done code-side
+  (`test:consent-retention-245`); hosted apply/scheduling still pending.
 - Quarantined document cannot be downloaded/shared before scan pass.
 - Hosted Auth config evidenced by owner.
 - Real-ID intake OFF until all above verified + D-245-5 yes.
