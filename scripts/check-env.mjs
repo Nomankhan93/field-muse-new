@@ -41,7 +41,18 @@ const ALLOWED_FRONTEND_ENV = new Set([
 // Exact Vercel-documented Vite framework aliases.
 // These are accepted only as Vercel-generated build metadata.
 // They are NOT added to the application frontend allowlist.
-// vite.config.ts must prevent their browser exposure.
+// vite.config.ts must prevent their browser exposure
+// (envPrefix is restricted to VITE_SUPABASE_/VITE_PUBLIC_APP_).
+//
+// Security review (2026-12-24, SEC-04 follow-up): exact names only,
+// never a VITE_VERCEL_ prefix — a prefix would let anyone with
+// dashboard access smuggle an arbitrary VITE_VERCEL_* value past
+// this check. Each name below is injected by Vercel itself, is
+// public-by-design deployment metadata (URLs, git refs, public
+// observability client config), is accepted only when VERCEL=1
+// and only from the process environment (never from a committed
+// .env file), and still passes the secret-pattern / sb_secret_ /
+// service-role JWT checks below.
 const VERCEL_FRAMEWORK_VITE_ENV = new Set([
   'VITE_VERCEL_ENV',
   'VITE_VERCEL_TARGET_ENV',
@@ -59,6 +70,11 @@ const VERCEL_FRAMEWORK_VITE_ENV = new Set([
   'VITE_VERCEL_GIT_COMMIT_AUTHOR_LOGIN',
   'VITE_VERCEL_GIT_COMMIT_AUTHOR_NAME',
   'VITE_VERCEL_GIT_PULL_REQUEST_ID',
+  // Public Web Analytics / Speed Insights client config JSON
+  // (script/endpoint paths only), injected by Vercel when
+  // observability is enabled. Without this exact name the
+  // production build fails closed on Vercel.
+  'VITE_VERCEL_OBSERVABILITY_CLIENT_CONFIG',
 ]);
 
 for (const [name, value] of Object.entries(vars)) {

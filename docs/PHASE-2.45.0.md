@@ -26,10 +26,19 @@ turn on real identity-document intake, real GPS, or real money by itself.
 
 ## Work packages (dependency order)
 
-- **WP-1 Security baseline (this PR):** SEC-03 bundle MapLibre exact-pinned
-  6.11.2 + remove unpkg from CSP; SEC-04 frontend env allowlist
-  (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_PUBLIC_APP_ORIGIN`
-  only, fail closed). No migration, no hosted change, no owner decision.
+- **WP-1 Security baseline (merged, PR #5):** SEC-03 bundle MapLibre
+  exact-pinned 6.11.2 + remove unpkg from CSP; SEC-04 frontend env
+  allowlist (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`,
+  `VITE_PUBLIC_APP_ORIGIN` only, fail closed). No migration, no hosted
+  change, no owner decision.
+  - SEC-04 follow-up (2026-12-24): Vercel injects its own exact-named
+    `VITE_VERCEL_*` system aliases (deployment URLs, git metadata, and
+    `VITE_VERCEL_OBSERVABILITY_CLIENT_CONFIG` public analytics client
+    config). `check-env.mjs` accepts those exact names only — never a
+    `VITE_VERCEL_` prefix — only when `VERCEL=1` and only from the
+    process environment, with secret-pattern checks still applied;
+    `vite.config.ts` `envPrefix` keeps them out of the client bundle.
+    Without the observability name the Vercel production build fails.
 - **WP-2 PKCE + session revocation (SEC-02/SEC-06):** code-side flowType
   migration only together with reset/callback flow tests and owner hosted
   Auth steps (below). Do not half-migrate auth. Add global sign-out /
