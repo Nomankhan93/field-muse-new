@@ -110,6 +110,7 @@ const FieldOperationsMap = lazy(() => import("../features/maps/FieldOperationsMa
 const FieldWorkerDashboard = lazy(() => import("../features/workforce/FieldWorkerDashboard").then(m => ({default:m.FieldWorkerDashboard})));
 import { db, rpc } from "../lib/supabase/client";
 import { reportDiagnostic, userFacingError } from "../lib/observability";
+import { revokeOtherSessions, type SignOutScope } from "../lib/sessionRevocation";
 import type { Database } from "../lib/supabase/database.types";
 import { Row } from "../shared/legacyTypes";
 import { Badge, human } from "../shared/ui/FormFields";
@@ -687,15 +688,20 @@ export function Workspace({ session, openField }: { session: Session; openField:
       setBusy(false);
     }
   }
-  async function logout() {
+  async function logout(scope: SignOutScope = 'local') {
     setMenu(false);
     if(!(await requestAuthoringNavigation()))return;
     try{await flushActiveDraft()}catch(e){setError((e as Error).message);return;}
     try{const copies=await deviceInventory(session.user.id);if((Object.values(copies.unsynced).some(n=>n>0))&&!window.confirm("Unsynchronized field copies remain on this device. Sign out and retain them encrypted for this account? Use Offline field → Erase my device data for explicit shared-device cleanup."))return;}catch{if(!window.confirm("Device inventory unavailable. Sign out without deleting any field copies?"))return;}
     requestId.current++;lifecycle.reset();bootstrapComplete.current=false;clearAccessContext(false);activeSession.current=false;
     lockFieldDevice();
-    const { error } = await db!.auth.signOut({scope:'local'});
+    const { error } = await db!.auth.signOut({scope});
     if (error) {activeSession.current=true;setError(error.message);}
+  }
+  async function signOutOtherDevices() {
+    if(!window.confirm("Sign out every other device and session for this account? This device stays signed in. Use this if a device was lost or a session may be compromised."))return;
+    try{await revokeOtherSessions(db!);setNotice("All other sessions have been signed out. This device remains signed in.");}
+    catch(e){setError((e as Error).message);}
   }
   const my = profiles.find((p) => p.user_id === session.user.id),
     myOrgs = ownOrgs.filter(
@@ -895,7 +901,7 @@ export function Workspace({ session, openField }: { session: Session; openField:
         <button className="primary" onClick={() => void load()}>
           Retry
         </button>
-        <button onClick={logout}>Sign out</button>
+        <button onClick={()=>void logout()}>Sign out</button>
       </div>
     );
   if (account.status === "suspended")
@@ -904,10 +910,10 @@ export function Workspace({ session, openField }: { session: Session; openField:
         <ShieldCheck size={40} />
         <h1>Account suspended</h1>
         <p>Contact FieldLance to request a review. Data access has been disabled.</p>
-        <button onClick={logout}>Sign out</button>
+        <button onClick={()=>void logout()}>Sign out</button>
       </div>
     );
-  if (!access) return <div className="setup"><h2>Unable to verify workspace access</h2><p role="alert">{error || 'Reload to check your current permissions.'}</p><button onClick={() => void load()}>Retry</button><button onClick={logout}>Sign out</button></div>;
+  if (!access) return <div className="setup"><h2>Unable to verify workspace access</h2><p role="alert">{error || 'Reload to check your current permissions.'}</p><button onClick={() => void load()}>Retry</button><button onClick={()=>void logout()}>Sign out</button></div>;
   if (browserRoute.kind === "unknown") return (
     <main className="setup">
       <h1>Page not found</h1>
@@ -960,9 +966,17 @@ export function Workspace({ session, openField }: { session: Session; openField:
             <small>{currentWorkspaceLabel}</small>
           </div>
         </div>
-        <button className="logout" onClick={logout} title="Sign out" aria-label="Sign out">
+        <button className="logout" onClick={()=>void logout()} title="Sign out" aria-label="Sign out">
           <LogOut size={17} />
           <span>Sign out</span>
+        </button>
+        <button className="logout" onClick={()=>void signOutOtherDevices()} title="Sign out other devices" aria-label="Sign out other devices">
+          <ShieldCheck size={17} />
+          <span>Sign out other devices</span>
+        </button>
+        <button className="logout" onClick={()=>{if(window.confirm("Sign out all devices, including this one?"))void logout('global');}} title="Sign out all devices" aria-label="Sign out all devices">
+          <LogOut size={17} />
+          <span>Sign out all devices</span>
         </button>
       </aside>
       <main id="workspace-main">

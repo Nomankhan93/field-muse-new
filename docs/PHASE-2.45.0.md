@@ -19,7 +19,7 @@ turn on real identity-document intake, real GPS, or real money by itself.
 | Document quarantine + scanning | Absent | No quarantine state; `Documents.tsx` states "server-side malware scanning is not part of this release" |
 | MFA + step-up (by capability) | Absent | No MFA/TOTP/AAL2/step-up code in `src/` or migrations |
 | PKCE migration (SEC-02) | Absent | `src/lib/supabase/client.ts`: `flowType: "implicit"`, `detectSessionInUrl: true` |
-| Session revocation (SEC-06) | Partial | Sign-out is local-scope only (`AppShell.tsx` `signOut({scope:'local'})`); no global/other-session revocation UI, no admin session kill |
+| Session revocation (SEC-06) | Partial → **done in WP-2** | Was local-scope only; now `others`/`global` UI + `src/lib/sessionRevocation.ts`. Admin session kill still absent |
 | Env allowlist (SEC-04) | Partial → **done in WP-1** | `scripts/check-env.mjs` was denylist-only (secret-shaped names/values); now allowlist |
 | Bundle MapLibre + CSP (SEC-03) | Absent → **done in WP-1** | MapLibre 6.11.2 loaded from unpkg at runtime; CSP allowed unpkg script/style. Now bundled, CSP tightened |
 | Abuse controls (SEC-05) | Absent (client/repo) | No captcha/rate-limit code in repo; hosted Auth rate limits are owner/hosted evidence |
@@ -40,10 +40,42 @@ turn on real identity-document intake, real GPS, or real money by itself.
     process environment, with secret-pattern checks still applied;
     `vite.config.ts` `envPrefix` keeps them out of the client bundle.
     Without the observability name the Vercel production build fails.
-- **WP-2 PKCE + session revocation (SEC-02/SEC-06):** code-side flowType
-  migration only together with reset/callback flow tests and owner hosted
-  Auth steps (below). Do not half-migrate auth. Add global sign-out /
-  other-session revocation UI.
+- **WP-2 PKCE + session revocation (SEC-02/SEC-06):**
+  - Session revocation (SEC-06): **done.** `src/lib/sessionRevocation.ts`
+    wraps Supabase `signOut` scopes and never swallows errors; AppShell
+    adds confirmed "Sign out other devices" (`others`, this device stays
+    signed in) and "Sign out all devices" (`global`) beside the default
+    local sign-out. Covered by `npm run test:session-245` (incl. negative
+    case: failed revocation throws). No migration, no hosted change;
+    admin session kill remains out of scope.
+  - PKCE (SEC-02): **pending hosted coordination — not half-migrated.**
+    `flowType` stays `"implicit"` in `src/lib/supabase/client.ts` until
+    the owner steps below are done and a follow-up change flips it
+    together with reset/callback flow tests. Exact owner steps:
+    1. In the hosted Supabase dashboard (Authentication → URL
+       Configuration), export/screenshot the current Site URL and
+       Redirect URLs allowlist; confirm the production origin's
+       `/reset` URL (the `redirectTo` used by `resetPasswordForEmail`
+       in `src/features/auth/Auth.tsx`) is allowlisted.
+    2. In Authentication → Email Templates, export the Confirm signup
+       and Reset password templates and confirm which link format they
+       emit (`{{ .ConfirmationURL }}` vs `token_hash` + `type`), since
+       PKCE changes what the callback receives (`?code=` to exchange,
+       verifier stored in the initiating browser — links opened on a
+       different device/browser than the one that requested them can
+       fail and need a handled error path).
+    3. Export current Auth session/rate-limit settings (D-245-4
+       evidence) so any post-switch change is attributable.
+    4. Agree the switch window: the code change (`flowType: "pkce"`,
+       callback/code-exchange handling, reset-flow tests) merges and
+       deploys in one step; no hosted toggle is flipped before that
+       deploy is READY, and in-flight implicit reset links issued
+       before the switch are allowed to expire or are re-issued.
+    5. Immediately after deploy, owner verifies on production with a
+       test account: password reset end-to-end (request → email link →
+       `/reset` → new password → sign-in), sign-in, and sign-out
+       scopes; report any failure before real users are directed to
+       reset.
 - **WP-3 MFA + capability step-up:** TOTP enrollment, AAL2 checks defined by
   capability (finance-sensitive first), step-up tests. Needs owner MFA
   policy decision (D-245-2).
@@ -81,7 +113,8 @@ turn on real identity-document intake, real GPS, or real money by itself.
 
 - CSP has no unpkg / no third-party script/style origin (WP-1, tested).
 - Env allowlist fails closed on unknown `VITE_*` (WP-1, negative tests).
-- Reset-flow + PKCE tests pass before WP-2 merges; no half-migrated auth.
+- Reset-flow + PKCE tests pass before the PKCE part of WP-2 merges;
+  no half-migrated auth (session-revocation part merged separately).
 - Step-up negative tests: finance-sensitive capability denied at AAL1.
 - Consent withdrawal + retention enforcement proven on clone with
   negative tests (legal hold blocks deletion).
