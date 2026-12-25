@@ -534,6 +534,7 @@ scripts/test-closure-db2431f.mjs
 scripts/test-closure-ui2431f.mjs
 scripts/test-closure2431f.mjs
 scripts/test-collection-dates2415.mjs
+scripts/test-consent-retention245.mjs
 scripts/test-contract-realization2431e.mjs
 scripts/test-corrective2411.mjs
 scripts/test-correctness2414.mjs
@@ -770,6 +771,7 @@ src/features/payments/FinanceJourney.tsx
 src/features/payments/MockEWalletSandbox.tsx
 src/features/payments/walletCapabilities.ts
 src/features/payments/WithdrawalOperationsWorkspace.tsx
+src/features/privacy/ConsentRetentionPanel.tsx
 src/features/projects/ProjectActivity.tsx
 src/features/projects/ProjectDocuments.tsx
 src/features/projects/projectNavigation.ts
@@ -846,6 +848,7 @@ src/features/workforce/WorkAvailabilitySchedule.tsx
 src/features/workforce/WorkforceMarketplace.module.css
 src/features/workforce/WorkforceMarketplace.tsx
 src/features/workspaces/access.ts
+src/lib/consentLedger.ts
 src/lib/files/validateFile.ts
 src/lib/mfaStepUp.ts
 src/lib/observability.ts
@@ -966,6 +969,7 @@ supabase/migrations/20261013000730_attendance_workspace_row_scope.sql
 supabase/migrations/20261013000740_withdrawal_allocation_reversal_guard.sql
 supabase/migrations/20261013000750_fin01_generic_reversal_bypass.sql
 supabase/migrations/20261013000760_mfa_audit_recovery.sql
+supabase/migrations/20261013000770_consent_ledger_retention.sql
 supabase/snippets/.gitkeep
 tsconfig.json
 VALIDATION-2.43.1-B.md

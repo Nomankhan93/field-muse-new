@@ -48,6 +48,7 @@ note: string;
 captured_at: string;
 received_at: string;
 request_id: string;
+coordinates_redacted_at: string | null;
 };
 Insert: {
 id?: string;
@@ -62,6 +63,7 @@ note?: string;
 captured_at: string;
 received_at?: string;
 request_id: string;
+coordinates_redacted_at?: string | null;
 };
 Update: {
 id?: string;
@@ -76,6 +78,7 @@ note?: string;
 captured_at?: string;
 received_at?: string;
 request_id?: string;
+coordinates_redacted_at?: string | null;
 };
 Relationships: [];
 };
@@ -1348,6 +1351,54 @@ created_by?: string;
 created_at?: string;
 updated_at?: string;
 review_required?: boolean;
+};
+Relationships: [];
+};
+consent_ledger: {
+Row: {
+id: number;
+subject_type: string;
+subject_id: string;
+organization_id: string | null;
+purpose: string;
+event_type: string;
+consent_version: string;
+capture_channel: string;
+actor_id: string;
+related_record_type: string | null;
+related_record_id: string | null;
+detail: Json;
+created_at: string;
+};
+Insert: {
+id?: number;
+subject_type: string;
+subject_id: string;
+organization_id?: string | null;
+purpose: string;
+event_type: string;
+consent_version: string;
+capture_channel: string;
+actor_id: string;
+related_record_type?: string | null;
+related_record_id?: string | null;
+detail?: Json;
+created_at?: string;
+};
+Update: {
+id?: number;
+subject_type?: string;
+subject_id?: string;
+organization_id?: string | null;
+purpose?: string;
+event_type?: string;
+consent_version?: string;
+capture_channel?: string;
+actor_id?: string;
+related_record_type?: string | null;
+related_record_id?: string | null;
+detail?: Json;
+created_at?: string;
 };
 Relationships: [];
 };
@@ -2641,6 +2692,39 @@ review_note?: string | null;
 method?: string | null;
 expires_at?: string | null;
 version?: number;
+};
+Relationships: [];
+};
+legal_holds: {
+Row: {
+id: string;
+scope_type: string;
+scope_id: string | null;
+reason: string;
+placed_by: string;
+placed_at: string;
+released_by: string | null;
+released_at: string | null;
+};
+Insert: {
+id?: string;
+scope_type: string;
+scope_id?: string | null;
+reason: string;
+placed_by: string;
+placed_at?: string;
+released_by?: string | null;
+released_at?: string | null;
+};
+Update: {
+id?: string;
+scope_type?: string;
+scope_id?: string | null;
+reason?: string;
+placed_by?: string;
+placed_at?: string;
+released_by?: string | null;
+released_at?: string | null;
 };
 Relationships: [];
 };
@@ -3961,6 +4045,66 @@ identity_status?: string;
 created_by?: string;
 created_at?: string;
 version?: number;
+};
+Relationships: [];
+};
+retention_deletion_proofs: {
+Row: {
+id: number;
+run_id: string;
+data_class: string;
+action: string;
+record_count: number;
+record_ids_hash: string;
+dry_run: boolean;
+executed_by: string;
+created_at: string;
+};
+Insert: {
+id?: number;
+run_id: string;
+data_class: string;
+action: string;
+record_count: number;
+record_ids_hash: string;
+dry_run: boolean;
+executed_by: string;
+created_at?: string;
+};
+Update: {
+id?: number;
+run_id?: string;
+data_class?: string;
+action?: string;
+record_count?: number;
+record_ids_hash?: string;
+dry_run?: boolean;
+executed_by?: string;
+created_at?: string;
+};
+Relationships: [];
+};
+retention_policies: {
+Row: {
+data_class: string;
+description: string;
+retention_days: number | null;
+automated: boolean;
+updated_at: string;
+};
+Insert: {
+data_class: string;
+description: string;
+retention_days?: number | null;
+automated?: boolean;
+updated_at?: string;
+};
+Update: {
+data_class?: string;
+description?: string;
+retention_days?: number | null;
+automated?: boolean;
+updated_at?: string;
 };
 Relationships: [];
 };
@@ -6541,6 +6685,9 @@ p_session: string | null;
 p_worker_note: string | null;
 p_version: number | null;
 }; Returns: Json };
+retention_preview: { Args: {
+p_batch_limit?: number | null;
+}; Returns: Json };
 reverse_finance_journal: { Args: {
 p_journal: string | null;
 p_idempotency_key: string | null;
@@ -6679,6 +6826,10 @@ p_id: string | null;
 p_reason: string | null;
 p_version: number | null;
 }; Returns: undefined };
+run_retention_enforcement: { Args: {
+p_dry_run?: boolean | null;
+p_batch_limit?: number | null;
+}; Returns: Json };
 save_experience: { Args: {
 p_id: string | null;
 p_org: string | null;

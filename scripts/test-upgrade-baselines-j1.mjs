@@ -45,7 +45,7 @@ try {
  console.log('Disposable PostgreSQL',container,sql('show server_version;'));
  sql(schemaBootstrapSql);
  sql('create schema supabase_migrations; create table supabase_migrations.schema_migrations(version text primary key,name text,statements text[]);');
- const migrations=migrationSnapshot();assert.equal(migrations.length,105);
+ const migrations=migrationSnapshot();assert.equal(migrations.length,106);
  const history=()=>JSON.parse(sql("select jsonb_build_object('rows',"+historyJson+",'sha256',"+historyHash+");"));
  const applyThrough=last=>{const prior=history();const next=migrations.slice(prior.rows.length).filter(m=>m.version<=last);for(const m of next)sql('begin;'+m.sql+"\ninsert into supabase_migrations.schema_migrations values("+[literal(m.version),literal(m.name.slice(15,-4)),'array['+literal(m.sql)+']'].join(',')+");commit;");};
  // Apply only exact canonical migration bytes BEFORE introducing data.
@@ -73,7 +73,7 @@ try {
    console.log('D2 FIXTURE '+baseline+': volunteer project and funding journals; no legacy paid snapshot');
  }
  const original=history();assert.equal(original.rows.at(-1).version,baseline);assert.equal(original.rows.length,cloneBaselines[baseline]);
- const plan=snapshotPlan(original.rows,migrations);assert.equal(plan.pending.length,105-original.rows.length);
+ const plan=snapshotPlan(original.rows,migrations);assert.equal(plan.pending.length,106-original.rows.length);
  const before=JSON.parse(sql(reconciliationSql(baseline,false)));assert.ok(before.historical.projects.count>0);
  assert.ok(before.historical.finance_journals.count>0);
  assert.equal(before.historical.work_payable_events.count>0,baseline==='20261013000700');
@@ -105,6 +105,6 @@ try {
   assert.equal(sql('select count(*) from public.work_payable_authorizations where unit_id='+literal(unit.id)),'1');
  }
  assert.equal(sql('select count(*) from app_private.project_closure_reopen_receipts'),'0');
- console.log('PASS D2 UPGRADE '+baseline+' -> 20261013000760 ('+plan.pending.length+' migrations)');
+ console.log('PASS D2 UPGRADE '+baseline+' -> 20261013000770 ('+plan.pending.length+' migrations)');
 }finally{if(created)docker(['rm','--force',container])}
 }

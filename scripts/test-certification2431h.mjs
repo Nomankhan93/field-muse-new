@@ -23,8 +23,8 @@ let passed=0;const ok=(name,fn)=>{fn();passed++;console.log('PASS '+name)};
 
 ok('I adds exactly two forward corrections after G',()=>{
   assert.equal(pkg.version,release);
-  assert.equal(migrations.at(-1),'20261013000760_mfa_audit_recovery.sql');
-  assert.deepEqual(migrations.slice(-3),['20261013000740_withdrawal_allocation_reversal_guard.sql','20261013000750_fin01_generic_reversal_bypass.sql','20261013000760_mfa_audit_recovery.sql']);
+  assert.equal(migrations.at(-1),'20261013000770_consent_ledger_retention.sql');
+  assert.deepEqual(migrations.slice(-3),['20261013000750_fin01_generic_reversal_bypass.sql','20261013000760_mfa_audit_recovery.sql','20261013000770_consent_ledger_retention.sql']);
 });
 ok('H registers local, clone, hosted, backup and activation workflows',()=>{
   for(const key of ['test:certification-2431h','test:client-compat-2431h','test:upgrade-recovery-2431h','certify:2431h','rehearse:clone-2431h','hosted:dry-run-2431h','hosted:backup-2431h','hosted:verify-restore-2431h','hosted:activate-2431h']) assert.ok(pkg.scripts[key],key);
