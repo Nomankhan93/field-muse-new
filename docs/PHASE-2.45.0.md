@@ -16,7 +16,7 @@ turn on real identity-document intake, real GPS, or real money by itself.
 | Beneficiary/worker identity lifecycle | Partial | Worker documents UI with review (`src/features/volunteers/Documents.tsx`, "Identity documents are optional"); no CNIC/national-ID model, no identity lifecycle states, no duplicate-identity matching in code/migrations |
 | Consent capture/versioning | Done in WP-4 (code-side) | Per-subject append-only ledger migration 00770 + `src/lib/consentLedger.ts` / privacy panel; hosted apply pending (see WP-4). Was: | Project policy consent version/notice + immutable policy revisions (`supabase/migrations/20260926000100_governance_verification.sql`, `ProjectGovernance.tsx`); survey consent + attachment consent authority (`SurveyForm.tsx`, `CaptureFields.tsx`); no per-subject consent ledger, withdrawal, or consent-version pinning per record |
 | Retention enforcement (FE-09) | Done in WP-4 (code-side) | Enforcement function + legal hold + deletion proof in migration 00770; hosted apply + scheduling pending (see WP-4). Was: | `retention_days` published per policy; UI states "deletion and exports are not automated" — no enforcement job, legal hold, or deletion proof |
-| Document quarantine + scanning | Absent | No quarantine state; `Documents.tsx` states "server-side malware scanning is not part of this release" |
+| Document quarantine + scanning | Done in WP-5 (code-side, provider deferred) | Quarantine state + sha256 pinning + manual release in migration 00780; no scanning provider yet (D-245-1), real-ID intake OFF. Was: no quarantine state |
 | MFA + step-up (by capability) | Done in WP-3 (code-side) | TOTP enrollment + AAL2 step-up in `src/lib/mfaStepUp.ts` / `MfaSecurityPanel.tsx`, audit+recovery migration 00760; hosted MFA enablement + server RPC guard still pending (see WP-3) |
 | PKCE migration (SEC-02) | Absent | `src/lib/supabase/client.ts`: `flowType: "implicit"`, `detectSessionInUrl: true` |
 | Session revocation (SEC-06) | Partial → **done in WP-2** | Was local-scope only; now `others`/`global` UI + `src/lib/sessionRevocation.ts`. Admin session kill still absent |
@@ -172,9 +172,68 @@ turn on real identity-document intake, real GPS, or real money by itself.
        (reads are already blocked by state) and confirm object absence.
     5. Place/release legal holds only as platform admin via
        `legal_holds` (reason required); a global hold stops all classes.
-- **WP-5 Document quarantine + scanning:** quarantine state, scan-before-
-  release, hash pinning. Needs owner scanning choice (D-245-1). Real-ID
-  intake remains OFF after this WP until the release gate passes.
+- **WP-5 Document quarantine + scanning: done (code-side).** D-245-1
+  decided under owner standing autonomy (2026-12-24): build the quarantine
+  state first, defer the scanning provider choice, no AV integration and
+  no paid service; real-ID intake stays OFF. Migration
+  `20261013000780_document_quarantine.sql` (head 00780 / 107 migrations,
+  pins updated) adds a distinct `state='quarantined'` to
+  `volunteer_documents` — chosen over a side column because every existing
+  consumer (`document_access` storage read, `document_download_path`,
+  `review_document`, profile-approval evidence) already fails closed on
+  `state<>'ready'` — plus `sha256_hash` pinning (required at
+  `begin_document_upload`, computed client-side via WebCrypto;
+  size/content-type already recorded), `scan_status`
+  (pending/pass/fail/manual_release/legacy_unscanned), `scanned_at`,
+  `scanner` (null until a provider exists), `hash_mismatch`, and release
+  by/at/reason. `finish_document_upload` enters quarantine, never ready.
+  Release requires a scan pass recorded by service-role-only
+  `record_document_scan_result` (future scanner backend) OR
+  `release_document_from_quarantine` by an authorized reviewer
+  (`can_manage_volunteers`, never the owner) with an explicit reason;
+  both paths audit to append-only `document_quarantine_events` and
+  `audit_events`. A verified hash that disagrees with the pin flags
+  `hash_mismatch` + scan fail and does not release; a flagged document
+  can only be released with a matching verified hash. Quarantined/failed
+  documents cannot be downloaded/shared (storage policy + signed-path RPC
+  refuse) or reviewed as ready, and block profile approval. Existing
+  ready documents are grandfathered `legacy_unscanned` and labelled as
+  not scanned, never silently passed. WP-4 retention deletes aged
+  identity documents from both quarantined and released states; owner
+  removal works from quarantine. `src/lib/documentQuarantine.ts`
+  (`REAL_ID_INTAKE_ENABLED=false` explicit guard; identity kind stays
+  optional as-is) + Documents UI quarantine/scan labels, blocked-download
+  messaging, reviewer manual-release form, download hash verification,
+  and graceful fallback to the previous upload signature while 00780 is
+  not hosted. Covered by `npm run test:quarantine-245` (11 scenarios
+  incl. pre-release download/share/storage/review negatives, unauthorized
+  and reason-less release refusal, hash mismatch, scan fail, legacy
+  labelling, retention interplay) in `npm test`.
+  - **Hosted steps still required (owner/hosted, not code):**
+    1. Deploy this frontend first (it falls back gracefully), then apply
+       migration 00780 to the hosted database (with any pending
+       00730–00770 set). After apply, stale cached clients fail upload
+       closed until refresh — intended.
+    2. Verify storage policy: as a test volunteer upload a document,
+       confirm state `quarantined`, download is refused in UI and via
+       `document_download_path`, and the object is not readable from
+       bucket `poem-private-documents`; manual-release it as a reviewer
+       with a reason and confirm download then works and both audit logs
+       show the release.
+    3. Confirm pre-existing documents show "Legacy document — not
+       scanned" and decide whether to backfill-scan them once a provider
+       exists; do not relabel them as passed without a real scan.
+    4. Future scanner webhook design sketch (provider choice still
+       D-245-1-deferred): a backend worker (never the browser) lists
+       `state='quarantined' and scan_status='pending'` rows, downloads
+       bytes with the service role, verifies sha256 against the pin,
+       submits to the chosen AV provider, and on the provider's signed
+       webhook callback re-verifies the signature + document id + hash
+       before calling `record_document_scan_result(id, pass|fail,
+       '<provider>', computed_sha256)` with the service role. Failures
+       stay quarantined; retries are idempotent because the RPC only
+       acts on quarantined rows. No provider keys in the frontend, no
+       public webhook without signature verification.
 - **WP-6 Identity lifecycle:** worker/beneficiary identity states,
   verification, duplicate matching — only on WP-4/WP-5 controls.
 - **WP-7 Abuse controls + Node alignment (SEC-05/TEST-05):** hosted Auth
@@ -185,8 +244,10 @@ turn on real identity-document intake, real GPS, or real money by itself.
 
 ## Owner decisions needed
 
-- **D-245-1 Document scanning:** provider/approach (e.g. hosted AV API,
-  ClamAV service, or defer + keep intake OFF) and who pays/operates it.
+- **D-245-1 Document scanning: decided-defer-provider** (WP-5, under
+  standing autonomy): quarantine state built first, provider choice and
+  who pays/operates it deferred, intake OFF. Choosing a provider later
+  only needs the webhook worker in the WP-5 hosted steps.
 - **D-245-2 MFA policy: decided** (WP-3, under standing autonomy):
   capabilities, 14-day grace, and admin-verified recovery as above.
 - **D-245-3 Retention periods: decided** (WP-4, under standing autonomy):
@@ -211,6 +272,8 @@ turn on real identity-document intake, real GPS, or real money by itself.
 - Consent withdrawal + retention enforcement proven on clone with
   negative tests (legal hold blocks deletion) — WP-4 done code-side
   (`test:consent-retention-245`); hosted apply/scheduling still pending.
-- Quarantined document cannot be downloaded/shared before scan pass.
+- Quarantined document cannot be downloaded/shared before scan pass
+  (WP-5 done code-side, `test:quarantine-245`; hosted apply + storage
+  verification still pending).
 - Hosted Auth config evidenced by owner.
 - Real-ID intake OFF until all above verified + D-245-5 yes.

@@ -41,8 +41,8 @@ try {
  console.log('PostgreSQL:',sql('show server_version;'));
  sql(schemaBootstrapSql);
  const migrations=readdirSync('supabase/migrations').filter(n=>n.endsWith('.sql')).sort();
- assert.equal(migrations.length,106);
- assert.deepEqual(migrations.slice(-2),['20261013000760_mfa_audit_recovery.sql','20261013000770_consent_ledger_retention.sql']);
+ assert.equal(migrations.length,107);
+ assert.deepEqual(migrations.slice(-2),['20261013000770_consent_ledger_retention.sql','20261013000780_document_quarantine.sql']);
  for(const file of migrations)sql(readFileSync('supabase/migrations/'+file,'utf8'));
  console.log('Candidate migrations applied:',migrations.length);
  for(const name of ['payable_prefix_fits_f01(integer[],integer[])','payable_interval_f01(date[],date)','payable_terms_match_f01(public.work_payable_units,public.work_assignments,integer,boolean)','validate_payable_admission_f01(uuid,uuid,numeric)']){

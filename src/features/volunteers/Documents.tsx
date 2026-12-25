@@ -3,6 +3,15 @@ import { db, rpc } from "../../lib/supabase/client";
 type Row =
   import("../../lib/supabase/database.types").Database["public"]["Tables"]["volunteer_documents"]["Row"];
 import { validateFile } from "../../lib/files/validateFile";
+import {
+  REAL_ID_INTAKE_ENABLED,
+  isDocumentReleased,
+  isQuarantined,
+  isQuarantineUnavailable,
+  quarantineLabel,
+  sha256OfFile,
+  verifyDownloadedHash,
+} from "../../lib/documentQuarantine";
 export function Documents({
   userId,
   owner,
@@ -74,37 +83,66 @@ export function Documents({
       file = f.get("file") as File;
     await action(async () => {
       const type = await validateFile(file);
-      const d = await rpc("begin_document_upload", {
-        p_name: file.name,
-        p_type: type,
-        p_bytes: file.size,
-        p_kind: String(f.get("kind")),
-      });
+      // Hash-pin the exact bytes; the reservation enters quarantine
+      // (migration 00780). While 00780 is not hosted yet, fall back to the
+      // previous signature and the document is legacy-unscanned.
+      const sha256 = await sha256OfFile(file);
+      let d: unknown;
+      try {
+        d = await rpc("begin_document_upload", {
+          p_name: file.name,
+          p_type: type,
+          p_bytes: file.size,
+          p_kind: String(f.get("kind")),
+          p_sha256: sha256,
+        });
+      } catch (e) {
+        if (!isQuarantineUnavailable(e)) throw e;
+        d = await rpc("begin_document_upload", {
+          p_name: file.name,
+          p_type: type,
+          p_bytes: file.size,
+          p_kind: String(f.get("kind")),
+          // Pre-00780 hosted signature has no p_sha256; the generated
+          // type requires it, so the legacy call is cast deliberately.
+        } as never);
+      }
+      const reservation = d as { object_path?: unknown; id?: unknown } | null;
       if (
-        !d ||
-        typeof d !== "object" ||
-        Array.isArray(d) ||
-        typeof d.object_path !== "string" ||
-        typeof d.id !== "string"
+        !reservation ||
+        typeof reservation !== "object" ||
+        Array.isArray(reservation) ||
+        typeof reservation.object_path !== "string" ||
+        typeof reservation.id !== "string"
       )
         throw Error("Invalid document reservation response");
+      const reserved = reservation as { object_path: string; id: string };
       const uploaded = await db!.storage
         .from("poem-private-documents")
-        .upload(d.object_path, file, {
+        .upload(reserved.object_path, file, {
           contentType: type,
           upsert: false,
           cacheControl: "0",
         });
       if (uploaded.error) throw uploaded.error;
-      await rpc("finish_document_upload", { p_id: d.id });
+      await rpc("finish_document_upload", { p_id: reserved.id });
       form.reset();
-    }, "Document uploaded for FieldLance review.");
+    }, "Document uploaded into quarantine. It cannot be downloaded or reviewed until scan release.");
   }
   async function download(d: Row) {
     await action(async () => {
+      if (!isDocumentReleased(d))
+        throw Error(
+          "This document is quarantined pending scan release and cannot be downloaded.",
+        );
       const path = await rpc("document_download_path", { p_id: d.id });
       const r = await db!.storage.from("poem-private-documents").download(path);
       if (r.error) throw r.error;
+      const verdict = await verifyDownloadedHash(d, await r.data.arrayBuffer());
+      if (verdict === "mismatch")
+        throw Error(
+          "Downloaded bytes do not match the pinned sha256 hash. The file was not saved; report this to a FieldLance admin.",
+        );
       const url = URL.createObjectURL(r.data);
       const a = document.createElement("a");
       a.href = url;
@@ -135,7 +173,12 @@ export function Documents({
       <p>
         Visible only to the volunteer and authorized FieldLance admins. NGO profile
         sharing does not include these files. PDF, JPG or PNG; maximum 5 MiB
-        each, 20 current files.
+        each, 20 current files. New uploads are hash-pinned and quarantined
+        until a malware scan passes or an authorized reviewer manually
+        releases them with a recorded reason; quarantined files cannot be
+        downloaded or reviewed.
+        {!REAL_ID_INTAKE_ENABLED &&
+          " Real identity-document intake is OFF: the identity type is optional supporting evidence only and is never required."}
       </p>
       {error && (
         <div className="notice error" role="alert">
@@ -196,9 +239,16 @@ export function Documents({
               {d.review_status}
             </span>
           </div>
+          <p>{quarantineLabel(d)}</p>
+          {d.sha256_hash && (
+            <p className="fine">sha256 {d.sha256_hash.slice(0, 16)}…</p>
+          )}
+          {d.quarantine_release_reason && (
+            <p>Quarantine release reason: {d.quarantine_release_reason}</p>
+          )}
           {d.review_note && <p>FieldLance review: {d.review_note}</p>}
           <div className="document-actions">
-            {d.state === "ready" && (
+            {isDocumentReleased(d) && (
               <button
                 disabled={busy}
                 className="secondary"
@@ -206,6 +256,11 @@ export function Documents({
               >
                 Download
               </button>
+            )}
+            {isQuarantined(d) && (
+              <span className="fine">
+                Download blocked while quarantined.
+              </span>
             )}
             {owner && d.state === "uploading" && (
               <button
@@ -231,7 +286,39 @@ export function Documents({
               </button>
             )}
           </div>
-          {reviewer && d.state === "ready" && (
+          {reviewer && isQuarantined(d) && (
+            <form
+              className="document-review"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                action(async () => {
+                  const r = await rpc("release_document_from_quarantine", {
+                    p_id: d.id,
+                    p_reason: String(f.get("reason")),
+                  });
+                  if (
+                    r &&
+                    typeof r === "object" &&
+                    !Array.isArray(r) &&
+                    r.released === false
+                  )
+                    throw Error(
+                      "Release refused: hash mismatch flagged. The document stays quarantined.",
+                    );
+                }, "Document released from quarantine (manual release recorded).");
+              }}
+            >
+              <label className="field">
+                Manual release reason (required, audited)
+                <input name="reason" minLength={5} maxLength={1000} required />
+              </label>
+              <button disabled={busy} className="primary">
+                Release from quarantine
+              </button>
+            </form>
+          )}
+          {reviewer && isDocumentReleased(d) && (
             <form
               className="document-review"
               onSubmit={(e) => {
@@ -278,8 +365,9 @@ export function Documents({
       )}
       <p className="fine">
         An incomplete upload can be finalized if its bytes were saved, or
-        removed and uploaded again. Downloads are untrusted attachments;
-        server-side malware scanning is not part of this release.
+        removed and uploaded again. Downloads are untrusted attachments:
+        quarantined files stay blocked until scan pass or an audited manual
+        release, and legacy files are labelled unscanned.
       </p>
     </section>
   );
