@@ -2,7 +2,7 @@
 
 [Phase](PHASE-2.44.0.md) · [Upgrade](UPGRADE-2.44.0.md) · [Validation](VALIDATION-2.44.0.md)
 
-Migration head 00790 (108 migrations). Hosted DB not yet migrated; production still serves baseline 6518389. No real GPS / real money until 2.45/2.46 gates. Existing grants and RPC signatures are unchanged.
+Migration head 00800 (109 migrations). Hosted DB not yet migrated; production still serves baseline 6518389. No real GPS / real money until 2.45/2.46 gates. Existing grants and RPC signatures are unchanged.
 
 ## Previous release H-r1
 

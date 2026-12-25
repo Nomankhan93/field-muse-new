@@ -1,7 +1,8 @@
-import {useEffect,useState,type FormEvent} from 'react';
+import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {rpc} from '../../lib/supabase/client';
 import {certificatePath} from "../../app/routes";
 import {publicAppUrl} from "../../app/publicOrigin";
+import {HONEYPOT_FIELD_NAME,genericAuthError,loadAttemptState,recordFailure,recordSuccess,saveAttemptState,sleep,softSignalDelayMs,waitMessage,waitMs} from '../../lib/authAbuseControls';
 type Summary={completed_assignments:number;approved_surveys:number;reviewed_surveys:number;review_count:number;average_rating:number|null;average_quality:number|null;average_reliability:number|null;average_communication:number|null;verified_experiences:number};
 type Review={id:string;organization_name:string;rating:number;note:string;created_at:string;version:number};
 type Certificate={id:string;certificate_no:string;verification_code:string;worker_name:string;title:string;issuer_label:string;status:string;issued_at:string;expires_at:string|null;evidence_note:string;public_sharing:boolean;version:number};
@@ -10,7 +11,36 @@ type PublicCertificate={valid:boolean;status:string;worker_name?:string;certific
 const rating=(v:number|null)=>v===null?'Not rated':`${Number(v).toFixed(2)} / 5`;
 const certificateURL=(code:string)=>publicAppUrl(certificatePath(code));
 function printCertificate(c:Certificate){const w=window.open('','_blank','width=900,height=700');if(!w){window.alert('Allow popups to print your certificate.');return;}w.document.title=c.certificate_no;const style=w.document.createElement('style');style.textContent='body{font-family:Georgia,serif;padding:48px;color:#142b43}main{border:3px solid #214f6d;padding:40px;text-align:center}h1{font-size:34px}h2{font-size:28px}p{line-height:1.8}';w.document.head.append(style);const main=w.document.createElement('main');for(const [tag,text] of [['h2',c.issuer_label],['h1',c.title],['p','Awarded to'],['h2',c.worker_name],['p',c.evidence_note],['p',`Certificate: ${c.certificate_no}`],['p',`Issued: ${new Date(c.issued_at).toLocaleDateString()}${c.expires_at?` · Expires: ${new Date(c.expires_at).toLocaleDateString()}`:''}`],['p',c.public_sharing?`Verify current status: ${certificateURL(c.verification_code)}`:'Public verification is disabled by the certificate owner.']]){const e=w.document.createElement(tag);e.textContent=text;main.append(e)}w.document.body.append(main);w.focus();w.print();}
-export function CertificateVerification({initialCode=''}:{initialCode?:string}){const [code,setCode]=useState(initialCode||new URLSearchParams(location.search).get('certificate')||''),[result,setResult]=useState<PublicCertificate|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');useEffect(()=>{const legacy=new URLSearchParams(location.search).get('certificate');if(legacy&&code&&location.pathname!==certificatePath(code))history.replaceState(history.state,'',certificatePath(code));},[code]);async function verify(e:FormEvent){e.preventDefault();const normalized=code.trim();if(normalized)history.replaceState(history.state,'',certificatePath(normalized));setBusy(true);setResult(null);setError('');try{setResult(await rpc('verify_field_worker_certificate',{p_code:normalized}) as unknown as PublicCertificate)}catch(e){setError((e as Error).message)}finally{setBusy(false)}}return <section className="panel detail"><h1>Verify a FieldLance certificate</h1><p>Enter the verification code shared by the certificate holder.</p><form onSubmit={verify}><label className="field">Verification code<input value={code} onChange={e=>setCode(e.target.value)} required maxLength={32}/></label><button disabled={busy}>Verify certificate</button></form>{error&&<p role="alert">{error}</p>}{result&&<article className="document-row" role="status"><h2>{result.valid?'Valid certificate':result.status==='unavailable'?'Certificate unavailable':`Certificate ${result.status}`}</h2>{result.worker_name&&<><h3>{result.title}</h3><p>{result.worker_name} · {result.issuer_label}</p><p>{result.certificate_no}</p><p>Issued {result.issued_at&&new Date(result.issued_at).toLocaleDateString()}{result.expires_at&&` · Expires ${new Date(result.expires_at).toLocaleDateString()}`}</p></>}</article>}<a href="/">Return to FieldLance</a></section>}
+export function CertificateVerification({initialCode=''}:{initialCode?:string}){
+  const [code,setCode]=useState(initialCode||new URLSearchParams(location.search).get('certificate')||''),[result,setResult]=useState<PublicCertificate|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const formRenderedAt=useRef(Date.now());
+  useEffect(()=>{const legacy=new URLSearchParams(location.search).get('certificate');if(legacy&&code&&location.pathname!==certificatePath(code))history.replaceState(history.state,'',certificatePath(code));},[code]);
+  // WP-7 (SEC-05): this is a public, unauthenticated form. Client throttling
+  // (progressive delay after repeated unavailable results, success clears)
+  // plus honeypot/timing soft friction; the server-side miss-rate limit in
+  // migration 00800 is the authoritative control.
+  async function verify(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();
+    const normalized=code.trim();
+    if(normalized)history.replaceState(history.state,'',certificatePath(normalized));
+    const attemptState=loadAttemptState('certificate','');
+    if(waitMs(attemptState,Date.now())>0){setResult(null);setError(waitMessage(attemptState,Date.now()));return;}
+    setBusy(true);setResult(null);setError('');
+    try{
+      const f=new FormData(e.currentTarget);
+      await sleep(softSignalDelayMs({honeypotValue:String(f.get(HONEYPOT_FIELD_NAME)||''),formRenderedAt:formRenderedAt.current,submittedAt:Date.now()}));
+      const verified=await rpc('verify_field_worker_certificate',{p_code:normalized}) as unknown as PublicCertificate;
+      setResult(verified);
+      saveAttemptState('certificate','',verified.status==='unavailable'?recordFailure(attemptState,Date.now()):recordSuccess());
+    }catch(err){
+      const next=recordFailure(attemptState,Date.now());
+      saveAttemptState('certificate','',next);
+      const wait=waitMessage(next,Date.now());
+      setError(wait?`${genericAuthError('certificate',err as {message?:string}) } ${wait}`:genericAuthError('certificate',err as {message?:string}));
+    }finally{setBusy(false)}
+  }
+  return <section className="panel detail"><h1>Verify a FieldLance certificate</h1><p>Enter the verification code shared by the certificate holder.</p><form onSubmit={verify}><label className="field">Verification code<input value={code} onChange={e=>setCode(e.target.value)} required maxLength={32}/></label><div className="sr-only" aria-hidden="true"><label>Company website<input name={HONEYPOT_FIELD_NAME} type="text" tabIndex={-1} autoComplete="off"/></label></div><button disabled={busy}>Verify certificate</button></form>{error&&<p role="alert">{error}</p>}{result&&<article className="document-row" role="status"><h2>{result.valid?'Valid certificate':result.status==='unavailable'?'Certificate unavailable':`Certificate ${result.status}`}</h2>{result.worker_name&&<><h3>{result.title}</h3><p>{result.worker_name} · {result.issuer_label}</p><p>{result.certificate_no}</p><p>Issued {result.issued_at&&new Date(result.issued_at).toLocaleDateString()}{result.expires_at&&` · Expires ${new Date(result.expires_at).toLocaleDateString()}`}</p></>}</article>}<a href="/">Return to FieldLance</a></section>
+}
 export function ReputationCertificates({userId,organization,canManage}:{userId:string;organization:string|null;canManage:boolean}){
  const [target,setTarget]=useState(canManage?'':userId),[candidates,setCandidates]=useState<Candidate[]>([]),[query,setQuery]=useState(''),[summary,setSummary]=useState<Summary|null>(null),[reviews,setReviews]=useState<Review[]>([]),[certs,setCerts]=useState<Certificate[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[revision,setRevision]=useState(0);
  useEffect(()=>{if(!organization&&!canManage)return;let live=true;const timer=setTimeout(()=>{rpc('reputation_candidates',{p_org:organization,p_query:query}).then(r=>{if(live)setCandidates(r as unknown as Candidate[])}).catch(e=>live&&setError(e.message))},250);return()=>{live=false;clearTimeout(timer)}},[organization,canManage,query,revision]);

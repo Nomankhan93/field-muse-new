@@ -22,8 +22,8 @@ turn on real identity-document intake, real GPS, or real money by itself.
 | Session revocation (SEC-06) | Partial → **done in WP-2** | Was local-scope only; now `others`/`global` UI + `src/lib/sessionRevocation.ts`. Admin session kill still absent |
 | Env allowlist (SEC-04) | Partial → **done in WP-1** | `scripts/check-env.mjs` was denylist-only (secret-shaped names/values); now allowlist |
 | Bundle MapLibre + CSP (SEC-03) | Absent → **done in WP-1** | MapLibre 6.11.2 loaded from unpkg at runtime; CSP allowed unpkg script/style. Now bundled, CSP tightened |
-| Abuse controls (SEC-05) | Absent (client/repo) | No captcha/rate-limit code in repo; hosted Auth rate limits are owner/hosted evidence |
-| Node runtime alignment (TEST-05) | Partial | `engines: >=22.13.0`, CI/certification pin Node 24.22.0, Vercel Node 26.x — three different statements |
+| Abuse controls (SEC-05) | Done in WP-7 (code-side) | Client throttling/generic errors/honeypot in `src/lib/authAbuseControls.ts`; server miss-rate limit on the one anon RPC in migration 00800; hosted Auth rate limits/captcha remain owner steps (see WP-7). Was: no captcha/rate-limit code in repo |
+| Node runtime alignment (TEST-05) | Done in WP-7 | One statement: Node 24.x (engines/lockfile/.nvmrc/.node-version/@types/node/Vercel); CI/certification exact pin 24.22.0 sits inside that range. Was: `engines: >=22.13.0`, CI/certification 24.22.0, Vercel 26.x |
 
 ## Work packages (dependency order)
 
@@ -292,9 +292,95 @@ turn on real identity-document intake, real GPS, or real money by itself.
     (`REAL_ID_INTAKE_ENABLED=false`) after WP-6. WP-6 builds lifecycle
     machinery only; enabling intake still needs WP-3–WP-6 hosted
     verification plus the owner's explicit D-245-5 yes, in its own change.
-- **WP-7 Abuse controls + Node alignment (SEC-05/TEST-05):** hosted Auth
-  rate-limit/captcha evidence (owner), one Node version statement across
-  engines/CI/Vercel (workflow/Vercel parts are owner-only).
+- **WP-7 Abuse controls + Node alignment (SEC-05/TEST-05): done
+  (code-side + Vercel setting).**
+  - **Public-surface map (verified in repo):** the only unauthenticated
+    forms are Auth (sign-in/sign-up/forgot/reset in
+    `src/features/auth/Auth.tsx`) and certificate verification
+    (`CertificateVerification`); the only anonymous RPC is
+    `verify_field_worker_certificate(text)` (opt-in public projection,
+    asserted sole anon SECURITY DEFINER by `test-security-advisor24110`).
+    No other public form or anon RPC exists, so no other surface needed
+    honeypot/rate-limit work.
+  - **Client throttling** (`src/lib/authAbuseControls.ts`, wired into Auth
+    and certificate verification): per scope+account (identifier stored
+    only as a hash) in localStorage; first two failures free, then
+    progressive delay 2s/5s/10s/20s/30s before the next attempt, then a
+    bounded lockout from the 8th consecutive failure (5 minutes, doubling,
+    capped at 30) with a clear wait message. Success clears the counter,
+    stale failures decay after 30 minutes, storage failure degrades open —
+    the legitimate path is never blocked. Sign-up/reset-email sends count
+    toward send-spacing (the send is the abusable action). This is UX
+    friction, not a security boundary; hosted limits below are authority.
+  - **Non-enumerating errors:** raw provider messages are never shown for
+    sign-in/sign-up/forgot/reset/certificate. Invalid credentials, unknown
+    user, unconfirmed email, and already-registered all map to one generic
+    message per scope; forgot-password always answers "If this email is
+    registered, a reset link will arrive shortly." Existence-independent
+    guidance (weak password, rate limit, network) stays specific.
+  - **Honeypot + timing** on both public forms: hidden `company_website`
+    field and a minimum human fill time are soft signals adding a 2-second
+    friction delay only — never a refusal, so autofill cannot lock a
+    legitimate user out.
+  - **Server-side (migration `20261013000800_public_rpc_abuse_limits.sql`,
+    head 00800 / 109 migrations, pins updated):** per-caller miss-rate
+    limit on `verify_field_worker_certificate` — only `unavailable`
+    outcomes count (unknown/unshared/malformed codes), 30 per fixed
+    5-minute window per caller bucket (auth uid, else hashed forwarded IP;
+    only the SHA-256 bucket hash is stored, pruned after a day), then the
+    identical indistinguishable `unavailable` shape until the window
+    rolls. Legitimate shared-certificate verifications never consume quota.
+    No authenticated RPC (finance included) is touched.
+  - **Node alignment — one statement: Node 24.x.** `package.json` engines
+    `24.x` (verified already set), lockfile root engines corrected from
+    stale `>=22.13.0` to `24.x`, `.nvmrc` `24` (already present),
+    `.node-version` `24` (added), `@types/node` 22.19.19 → 24.19.5.
+    **Exact pin vs range:** CI (`.github/workflows/release-validation.yml`,
+    both jobs `node-version: '24.22.0'`) and certification
+    (`scripts/certify-release2431h.mjs` requires exactly 24.22.0) keep
+    their reproducibility pin, which sits inside the 24.x range — no
+    workflow change is needed and none was made (Muse also cannot push
+    workflow files: the GitHub App lacks Workflows permission; if the pin
+    ever moves outside 24.x, the owner must edit those two `node-version`
+    lines). **Vercel:** project Node setting was 26.x; changed to 24.x via
+    the Vercel connector under standing deploy autonomy and read back as
+    `nodeVersion: 24.x` — no owner step remains there. Local runtime here
+    is v24.22.1 (inside 24.x, not the certification pin).
+  - Covered by `npm run test:abuse-node-245` (backoff schedule/lockout/
+    decay/reset-on-success, persistence privacy + degradation,
+    non-enumeration mapping, honeypot/timing softness, Node statement
+    consistency across engines/lockfile/version files/types/CI/cert pin,
+    and DB scenarios: hits unthrottled, 30-miss limit, cross-caller
+    isolation, hash-only buckets, pruning, privilege negatives) in
+    `npm test`.
+  - **Hosted steps still required (owner/hosted config, not code):**
+    1. Apply migration 00800 to the hosted database (with any pending
+       00730–00790 set). Until then certificate verification behaves as
+       before (no miss limit); the frontend needs no change either way.
+    2. Hosted Supabase dashboard → Authentication → Rate Limits: set/verify
+       sign-in + sign-up ≤ 30 per 5 minutes per IP, token refresh ≤ 150
+       per 5 minutes, token verifications ≤ 30 per 5 minutes, emails sent
+       ≤ 30 per hour (mirrors the `[auth.rate_limit]` values already in
+       `supabase/config.toml`), and Authentication → Email: minimum
+       interval between reset/confirmation emails 60 seconds (local
+       config's `max_frequency = "1s"` is a dev convenience — do not mirror
+       that one hosted-side). Screenshot/export the values as D-245-4
+       evidence; these hosted limits, not the client backoff, are what
+       stops credential stuffing and reset-email flooding.
+    3. Captcha: provider choice deferred (same posture as D-245-1 scanning
+       provider). When chosen: create the provider site/secret keys,
+       enable it in Authentication → Bot and Abuse Protection (hCaptcha or
+       Turnstile), then a follow-up code change adds the widget + token to
+       sign-in/sign-up/reset (CSP `frame-src`/`script-src` must be widened
+       for the provider in that same change). Do not enable hosted captcha
+       before that frontend change deploys, or every auth attempt fails.
+    4. Verify on production with a test account: 3 wrong passwords show
+       the progressive wait message, correct password still signs in after
+       the wait; forgot-password for an unregistered email shows the same
+       generic message as for a registered one; 31 bogus certificate codes
+       from one network make even a valid shared code answer
+       "unavailable" for the rest of the 5-minute window (only after
+       step 1).
 - **WP-8 Packaging:** version 2.44.0 → 2.45.0, certification, owner exit
   checklist (same pattern as 2.44.0).
 
@@ -335,5 +421,9 @@ turn on real identity-document intake, real GPS, or real money by itself.
   duplicate fingerprint flagged without cross-org data leak, quarantined
   document cannot verify identity (WP-6 done code-side,
   `test:identity-245`; hosted apply + expiry scheduling still pending).
+- Abuse controls: client backoff/lockout + non-enumerating errors +
+  honeypot/timing on the two public forms, server miss-rate limit on the
+  sole anonymous RPC, one Node 24.x statement (WP-7 done code-side;
+  hosted Auth limits/captcha + migration 00800 apply remain owner steps).
 - Hosted Auth config evidenced by owner.
 - Real-ID intake OFF until all above verified + D-245-5 yes.
