@@ -11,7 +11,7 @@ const ui=read('src/features/workforce/WorkforceMarketplace.tsx');
 let passed=0; async function ok(n,f){await f();passed++;console.log(`PASS ${n}`)}
 const occurrences=(text,needle)=>text.split(needle).length-1;
 await ok('2.43.1-C-r1 release and forward signature migration are registered',async()=>{
- assert.match(pkg.version,/^(?:2\.43\.1-(?:C-r[1-9]\d*|[D-I](?:-r\d+)?)|2\.44\.0)$/);assert.equal(lock.version,pkg.version);assert.equal(lock.packages?.['']?.version,pkg.version);
+ assert.match(pkg.version,/^(?:2\.43\.1-(?:C-r[1-9]\d*|[D-I](?:-r\d+)?)|2\.44\.0|2\.45\.0)$/);assert.equal(lock.version,pkg.version);assert.equal(lock.packages?.['']?.version,pkg.version);
  assert.ok(migrations.includes(name));assert.equal(pkg.scripts['test:paid-rpc-signatures-db-2431cr1'],'node scripts/test-paid-rpc-signatures-db2431cr1.mjs');
 });
 await ok('all four overloaded public RPC surfaces are collapsed by forward migration',async()=>{

@@ -17,8 +17,8 @@ const spec=read('docs/FINANCIAL-CONTRACT-SPEC-2.43.1.md');
 let passed=0;const ok=(name,fn)=>{fn();console.log('PASS '+name);passed++;};
 
 ok('2.43.1-G release and migration head are registered',()=>{
-  assert.match(pkg.version,/^(?:2\.43\.1-(?:G|H(?:-r1)?|I)|2\.44\.0)$/);
-  assert.ok(migrations.at(-1)===(['2.43.1-I','2.44.0'].includes(pkg.version)?'20261013000800_public_rpc_abuse_limits.sql':'20261013000700_operational_sweep_integration.sql'));
+  assert.match(pkg.version,/^(?:2\.43\.1-(?:G|H(?:-r1)?|I)|2\.44\.0|2\.45\.0)$/);
+  assert.ok(migrations.at(-1)===(['2.43.1-I','2.44.0','2.45.0'].includes(pkg.version)?'20261013000800_public_rpc_abuse_limits.sql':'20261013000700_operational_sweep_integration.sql'));
   assert.equal(pkg.scripts['test:operational-finance-2431g'],'node scripts/test-operational-finance2431g.mjs');
 });
 ok('bounded sweep filters eligibility before LIMIT and never limits generic pending rows first',()=>{

@@ -1,8 +1,13 @@
 # Release 2.45.0 — Identity, Consent & Privileged Security
 
-Status: in progress. Baseline: main `3f8d9ca` (2.44.0, migration head
-00740 / 103 migrations; FIN-01 follow-up migration 00750 since added,
-head 00750 / 104 migrations). Version stays 2.44.0 until 2.45 packaging.
+Status: **code-side complete, packaged as 2.45.0 (WP-8).** WP-1..WP-7
+merged to main (WP-7 at `6542dbe`, production READY, Vercel Node 24.x);
+WP-8 bumps version 2.44.0 → 2.45.0 with migration head unchanged at
+00800 / 109 migrations. Baseline was main `3f8d9ca` (2.44.0, head
+00740 / 103; FIN-01 follow-up 00750 since added). Remaining work is
+hosted/owner only — see "Owner exit checklist" below and
+`docs/RELEASE-2.45.0-EXIT.md`. PKCE (part of WP-2) is pending hosted
+coordination and is not in this release.
 
 **Gate that governs this release: real-ID intake stays OFF** until identity
 hash/consent/retention/MFA/document-scanning controls are implemented and
@@ -381,8 +386,19 @@ turn on real identity-document intake, real GPS, or real money by itself.
        from one network make even a valid shared code answer
        "unavailable" for the rest of the 5-minute window (only after
        step 1).
-- **WP-8 Packaging:** version 2.44.0 → 2.45.0, certification, owner exit
-  checklist (same pattern as 2.44.0).
+- **WP-8 Packaging: done.** Version 2.44.0 → 2.45.0 everywhere release
+  machinery pins it (package.json/lock, release-evidence constant —
+  certification report dir `.fieldlance-certification/2.45.0` — test
+  version pins accepting 2.45.0 alongside historical ranges,
+  current-release doc headings, `docs/UPGRADE-2.45.0.md`,
+  `docs/VALIDATION-2.45.0.md`, `docs/RELEASE-2.45.0-EXIT.md`, metadata
+  regenerated). Historical docs stay historical. Migration head stays
+  00800 / 109; WP-8 adds no migration and no runtime behavior change.
+  Certification script requires exactly Node 24.22.0 (CI pin inside the
+  24.x range); where local Node differs it refuses rather than passing,
+  and the workflow's explicit `--report-dir=.fieldlance-certification/2.43.1-I`
+  plus push-to-main trigger/branch protection remain owner steps
+  (GitHub App lacks Workflows permission; CI green not claimable, 403).
 
 ## Owner decisions needed
 
@@ -404,26 +420,51 @@ turn on real identity-document intake, real GPS, or real money by itself.
 
 ## Acceptance gates
 
-- CSP has no unpkg / no third-party script/style origin (WP-1, tested).
-- Env allowlist fails closed on unknown `VITE_*` (WP-1, negative tests).
-- Reset-flow + PKCE tests pass before the PKCE part of WP-2 merges;
-  no half-migrated auth (session-revocation part merged separately).
-- Step-up negative tests: finance-sensitive capability denied at AAL1
-  (WP-3 done, `test:mfa-245`; hosted enablement + server RPC guard remain
-  as the WP-3 follow-ups above).
-- Consent withdrawal + retention enforcement proven on clone with
-  negative tests (legal hold blocks deletion) — WP-4 done code-side
-  (`test:consent-retention-245`); hosted apply/scheduling still pending.
-- Quarantined document cannot be downloaded/shared before scan pass
-  (WP-5 done code-side, `test:quarantine-245`; hosted apply + storage
-  verification still pending).
-- Identity lifecycle transitions reviewer-gated, never self-verified,
-  duplicate fingerprint flagged without cross-org data leak, quarantined
-  document cannot verify identity (WP-6 done code-side,
-  `test:identity-245`; hosted apply + expiry scheduling still pending).
-- Abuse controls: client backoff/lockout + non-enumerating errors +
-  honeypot/timing on the two public forms, server miss-rate limit on the
-  sole anonymous RPC, one Node 24.x statement (WP-7 done code-side;
-  hosted Auth limits/captcha + migration 00800 apply remain owner steps).
-- Hosted Auth config evidenced by owner.
-- Real-ID intake OFF until all above verified + D-245-5 yes.
+| Gate | State | Evidence / remaining |
+|---|---|---|
+| CSP has no unpkg / no third-party script/style origin (WP-1) | Verified code-side | Bundled MapLibre, tightened CSP, `test:security-245` in `npm test` |
+| Env allowlist fails closed on unknown `VITE_*` (WP-1) | Verified code-side | Negative tests in `test:security-245`; exact-name Vercel aliases only under `VERCEL=1` |
+| Session revocation scopes (WP-2, SEC-06) | Verified code-side | `test:session-245` incl. failure-throws negative; synthetic prod check in exit checklist |
+| PKCE + reset-flow tests (WP-2, SEC-02) | **Pending hosted coordination** | Not half-migrated; `flowType` stays `"implicit"`. Owner steps in WP-2 / exit checklist §3; merges only with reset-flow tests |
+| Step-up denied at AAL1 for finance-sensitive capabilities (WP-3) | Verified code-side; **hosted enablement pending** | `test:mfa-245`; hosted TOTP enable + migration 00760 apply + server RPC AAL2 guard follow-up remain |
+| Consent withdrawal + retention enforcement, legal hold blocks deletion (WP-4) | Verified code-side; **hosted apply/scheduling pending** | `test:consent-retention-245` on clone; 00770 apply, dry-run, daily schedule, storage cleanup remain |
+| Quarantined document cannot be downloaded/shared before scan pass/manual release (WP-5) | Verified code-side; **hosted apply pending** | `test:quarantine-245`; 00780 apply + storage-policy verification remain; scanning provider deferred (D-245-1) |
+| Identity lifecycle reviewer-gated, never self-verified, duplicate flagged without cross-org leak, quarantined doc cannot verify (WP-6) | Verified code-side; **hosted apply/scheduling pending** | `test:identity-245`; 00790 apply + expiry sweep scheduling remain |
+| Abuse controls + one Node 24.x statement (WP-7) | Verified code-side; **hosted limits pending** | `test:abuse-node-245`; 00800 apply, hosted Auth rate limits/captcha decision remain; Vercel Node set to 24.x |
+| Packaging consistency at 2.45.0 (WP-8) | Verified code-side | `release:consistency`, full `npm test`, `check`, `types:check`, `build` on the packaging commit; certification exact-Node pin labelled in `docs/VALIDATION-2.45.0.md` |
+| Hosted Auth config evidenced (D-245-4) | **Pending owner** | Export/screenshot per exit checklist §2 |
+| Real-ID intake OFF until all above verified + D-245-5 yes | **OFF, decision pending** | `REAL_ID_INTAKE_ENABLED=false`; enabling needs its own change after hosted verification |
+
+## Owner exit checklist
+
+Standalone version: `docs/RELEASE-2.45.0-EXIT.md`. Summary:
+
+1. **Hosted migrations:** confirm 00730/00740/00750 state (never 00740
+   without 00750), back up + verify restore, apply 00760, 00770, 00780,
+   00790, 00800 in order, verify contiguous history ending at 00800 and
+   function hashes matching repo replay.
+2. **Hosted Auth MFA:** enable TOTP enrollment/verification; verify
+   enroll → AAL1 step-up prompt → AAL2 opens gated pages; auditor never
+   prompted; recovery flow end-to-end.
+3. **Hosted Auth rate limits:** sign-in/sign-up ≤30/5min/IP, refresh
+   ≤150/5min, verifications ≤30/5min, emails ≤30/hour, email interval
+   60s; export as D-245-4 evidence. Captcha deferred — never enable
+   hosted-side before the frontend widget change.
+4. **PKCE coordination:** redirect allowlist + template format
+   confirmed, switch window agreed, one-step code deploy, synthetic
+   reset/sign-in/sign-out verification immediately after.
+5. **Job scheduling:** retention enforcement (dry-run first, then daily
+   `run_retention_enforcement(false, 500)` service-role), identity
+   expiry sweep daily, storage cleanup of 'deleting' identity-document
+   objects in `poem-private-documents`; monitor deletion proofs.
+6. **Synthetic production verification:** MFA, consent grant/withdraw,
+   quarantine upload/refused-download/manual-release, identity
+   submit/verify/reject/revoke + self-verify refusal + duplicate
+   warning, abuse backoff/generic errors/certificate miss limit,
+   session-revocation scopes (exit checklist §5).
+7. **D-245-5 real-ID intake:** explicit owner yes/no after 1–6; default
+   OFF. Fingerprint salt provisioning/rotation and lawful-basis record
+   precede any real fingerprint.
+8. **CI:** workflow report-dir → `.fieldlance-certification/2.45.0`,
+   push-to-main trigger, branch protection (owner-only; Workflows
+   permission).

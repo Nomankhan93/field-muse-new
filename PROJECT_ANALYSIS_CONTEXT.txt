@@ -3,7 +3,7 @@ Generated deterministically by scripts/generate-project-metadata.mjs.
 Do not hand-edit this file; run npm run metadata:generate.
 
 ===== RELEASE =====
-Release: 2.44.0
+Release: 2.45.0
 Package: fieldlance-platform
 Node engine: 24.x
 NVM version: 24
@@ -212,8 +212,8 @@ Existing migration filenames are immutable historical ordering identifiers. New 
 ===== TEST / SOURCE INVENTORY =====
 Test scripts (scripts/test-*.mjs): 189
 TypeScript/TSX source files: 146
-Markdown docs: 429
-Inventory files (excluding local/build/temp/backup state): 993
+Markdown docs: 432
+Inventory files (excluding local/build/temp/backup state): 996
 
 ===== RELEASE COMMANDS =====
 npm run metadata:check
