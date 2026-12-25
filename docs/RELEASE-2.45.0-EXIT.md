@@ -10,6 +10,11 @@ Detail and rationale per item: `docs/PHASE-2.45.0.md` (WP-2..WP-7
 hosted steps). Work top to bottom; each block is independently
 verifiable.
 
+Update 2026-12-24: owner pushed hosted migrations; read-only hosted
+probe (`npm run verify:hosted-245`, anon key) confirms all 2.45
+tables/RPCs present with RLS refusing anon. Remaining: SQL pack +
+dashboard/Auth steps + synthetic smoke in the owner verification pack.
+
 ## 1. Hosted migrations
 
 - [ ] Confirm hosted state of 00730 / 00740 / 00750 first (2.44.0 set).

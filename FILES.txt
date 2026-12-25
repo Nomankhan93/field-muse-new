@@ -697,6 +697,7 @@ scripts/test-workforce-marketplace2198.mjs
 scripts/test-workspace-lifecycle-j1.mjs
 scripts/test-workspace-refresh24113.mjs
 scripts/verify-backup-restore2431h.mjs
+scripts/verify-hosted-245.mjs
 src/app/App.tsx
 src/app/AppShell.tsx
 src/app/brand.ts
