@@ -111,6 +111,8 @@ const FieldWorkerDashboard = lazy(() => import("../features/workforce/FieldWorke
 import { db, rpc } from "../lib/supabase/client";
 import { reportDiagnostic, userFacingError } from "../lib/observability";
 import { revokeOtherSessions, type SignOutScope } from "../lib/sessionRevocation";
+import { MfaSecurityPanel } from "../features/auth/MfaSecurityPanel";
+import { evaluateStepUp, gatedCapabilityForPage, isStepUpBlocking, loadMfaState, readOrStartGrace, type MfaClient, type StepUpDecision } from "../lib/mfaStepUp";
 import type { Database } from "../lib/supabase/database.types";
 import { Row } from "../shared/legacyTypes";
 import { Badge, human } from "../shared/ui/FormFields";
@@ -176,6 +178,9 @@ export function Workspace({ session, openField }: { session: Session; openField:
     [focusedProject, setFocusedProject] = useState<Row | null>(null),
     [orgEdit, setOrgEdit] = useState<Row | null>(null),
     [menu, setMenu] = useState(false),
+    [showMfaPanel, setShowMfaPanel] = useState(false),
+    [mfaDecision, setMfaDecision] = useState<StepUpDecision | null>(null),
+    [mfaGateRevision, setMfaGateRevision] = useState(0),
     [geographies, setGeographies] = useState<Geo[]>([]),
     [notifications, setNotifications] = useState<import('../lib/supabase/database.types').Database['public']['Tables']['notifications']['Row'][]>([]);
   useEffect(()=>{
@@ -752,6 +757,27 @@ export function Workspace({ session, openField }: { session: Session; openField:
     manageWorkspaceFinance: canManageWorkspaceFinance,
     manageProjectAssignments: canManageProjectAssignments,
   } = capabilities;
+  const gatedCapability = gatedCapabilityForPage(page, { financeManage: Boolean(financeManage), organizationWorkspace });
+  useEffect(() => {
+    if (!gatedCapability) { setMfaDecision(null); return; }
+    if (!db) { setMfaDecision({ decision: "allow-unavailable", message: "Supabase is not configured, so step-up cannot be enforced." }); return; }
+    setMfaDecision(null);
+    let live = true;
+    void (async () => {
+      try {
+        const mfa = await loadMfaState(db as unknown as MfaClient);
+        const graceStart = mfa.hasVerifiedFactor ? null : readOrStartGrace(window.localStorage, session.user.id, Date.now());
+        if (live) setMfaDecision(evaluateStepUp({ capability: gatedCapability, aal: mfa.aal, hasVerifiedFactor: mfa.hasVerifiedFactor, mfaAvailable: mfa.available, graceStartMs: graceStart, nowMs: Date.now() }));
+      } catch {
+        // MFA state unreadable (network/hosted): never lock the user out of a
+        // capability they already hold; surface via the security panel.
+        if (live) setMfaDecision({ decision: "allow-unavailable", message: "Two-factor status could not be checked right now, so step-up is not being enforced for this view. Open Security (MFA) to retry." });
+      }
+    })();
+    return () => { live = false; };
+  }, [gatedCapability, session.user.id, mfaGateRevision]);
+  const mfaBlocked = Boolean(gatedCapability && mfaDecision && isStepUpBlocking(mfaDecision));
+  const mfaChecking = Boolean(gatedCapability && !mfaDecision);
   const onboardingWorkspace = scope === 'onboarding';
   const accessWorkspace = scope === 'access';
   const navigationKind: NavigationWorkspaceKind = onboardingWorkspace
@@ -970,6 +996,10 @@ export function Workspace({ session, openField }: { session: Session; openField:
           <LogOut size={17} />
           <span>Sign out</span>
         </button>
+        <button className="logout" onClick={()=>setShowMfaPanel(v=>!v)} title="Security (MFA)" aria-label="Security (MFA)" aria-expanded={showMfaPanel}>
+          <ShieldCheck size={17} />
+          <span>Security (MFA)</span>
+        </button>
         <button className="logout" onClick={()=>void signOutOtherDevices()} title="Sign out other devices" aria-label="Sign out other devices">
           <ShieldCheck size={17} />
           <span>Sign out other devices</span>
@@ -1034,7 +1064,12 @@ export function Workspace({ session, openField }: { session: Session; openField:
           )}
           {access.enrollment === 'legacy' && <div className="notice" role="status">Your existing Field Worker access has been preserved. Confirm if you want to use this workspace. <button disabled={busy} onClick={() => void beginOnboarding('worker')}>Confirm Field Worker enrollment</button></div>}
           {accessWorkspace && <section className="panel"><h2>No operational workspace is currently available</h2><p>Your membership may be inactive or your onboarding may be incomplete. Organization members need an authorized admin or project assignment for operational access.</p><button disabled={busy} onClick={() => void beginOnboarding('organization')}>Register an Organization</button><button disabled={busy} onClick={() => void beginOnboarding('worker')}>Join as Field Worker</button><button onClick={() => void load()}>Refresh access</button></section>}
-          {validScope && (nav.some(([name]) => name === page) || (page==="Project workspace" && Boolean(workspaceProjectId))) && <>
+          {showMfaPanel && <MfaSecurityPanel userId={session.user.id} onSatisfied={()=>setMfaGateRevision(v=>v+1)} />}
+          {gatedCapability && mfaDecision?.decision === "allow-grace" && <div className="notice" role="status">Two-factor authentication will be required for this area in {mfaDecision.graceDaysRemaining} day{mfaDecision.graceDaysRemaining === 1 ? "" : "s"}. <button type="button" className="secondary" onClick={()=>setShowMfaPanel(true)}>Enroll now</button></div>}
+          {gatedCapability && mfaDecision?.decision === "allow-unavailable" && <div className="notice" role="status">{mfaDecision.message}</div>}
+          {mfaBlocked && gatedCapability && <MfaSecurityPanel userId={session.user.id} gatedCapability={gatedCapability} onSatisfied={()=>setMfaGateRevision(v=>v+1)} />}
+          {mfaChecking && <p role="status">Checking two-factor status…</p>}
+          {validScope && !mfaBlocked && !mfaChecking && (nav.some(([name]) => name === page) || (page==="Project workspace" && Boolean(workspaceProjectId))) && <>
           {page === "Reports & Analytics" && validScope && (poem||organizationWorkspace||projectScope) && <ReportsWorkspace key={`${scope}-${reportSelection?.kind}-${reportSelection?.status}`} organization={organizationWorkspace?scope:null} projectId={projectScopeId} geographies={geographies} initial={reportSelection}/>}
           {page === "Overview" && (
             <>

@@ -6,7 +6,7 @@ import { createReadStream, lstatSync, readFileSync, readdirSync } from 'node:fs'
 
 export const release = '2.44.0';
 const baseline = '20261013000600';
-const head = '20261013000750_fin01_generic_reversal_bypass.sql';
+const head = '20261013000760_mfa_audit_recovery.sql';
 const version = name => name.split('_')[0];
 
 export function run(command, args) {

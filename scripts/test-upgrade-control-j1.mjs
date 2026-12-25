@@ -9,7 +9,7 @@ import { migrationSnapshot, snapshotPlan, verifyMigrationSnapshot, guardedMigrat
 import { reconciliationSql, reconcileUpgrade, reconciliationGuard } from './release-reconciliation-j1.mjs';
 const identity=releaseIdentity(), migrations=migrationSnapshot();
 verifyMigrationSnapshot(migrations, identity.migrations_sha256);
-assert.equal(migrations.length,104);assert.equal(migrations.at(-1).version,cloneHead);
+assert.equal(migrations.length,105);assert.equal(migrations.at(-1).version,cloneHead);
 const now=Date.now(), rehearsal_id='a'.repeat(32), target='postgresql://audit_owner@127.0.0.1:5555/fieldlance_clone_'+rehearsal_id+'?sslmode=disable';
 const sample={release,policy:clonePolicy,kind:'sanitized-clone-approval',updated_at:new Date(now).toISOString(),rehearsal_id,challenge:'b'.repeat(64),owner:'audit_owner',source_project:'abcdefghijklmnopqrst',history_sha256:'c'.repeat(64),snapshot_sha256:'d'.repeat(64),target,identity,target_migration_head:cloneHead};
 const temp=mkdtempSync(join(tmpdir(),'fieldlance-j1-control-'));
@@ -26,8 +26,8 @@ try {
  const pair=generateKeyPairSync('ed25519'); const priv=join(temp,'private.pem'),pub=join(temp,'public.pem'),file=join(temp,'approval.json');
  writeFileSync(priv,pair.privateKey.export({type:'pkcs8',format:'pem'}),{mode:0o600});writeFileSync(pub,pair.publicKey.export({type:'spki',format:'pem'}));
  for(const [baseline,count] of Object.entries(cloneBaselines)){
-  const plan=snapshotPlan(migrations.slice(0,count),migrations);assert.equal(plan.applied.at(-1),baseline);assert.equal(plan.pending.length,104-count);
-  const approval={...sample,scope:'apply-'+baseline.slice(-5)+'-to-00750',source_migration_head:baseline,pending:plan.pending};
+  const plan=snapshotPlan(migrations.slice(0,count),migrations);assert.equal(plan.applied.at(-1),baseline);assert.equal(plan.pending.length,105-count);
+  const approval={...sample,scope:'apply-'+baseline.slice(-5)+'-to-00760',source_migration_head:baseline,pending:plan.pending};
   const envelope=signEvidence(approval,priv);writeFileSync(file,JSON.stringify(envelope));
   const signed=readSigned(file,pub);assert.equal(validateCloneTarget(target,signed,now),target);validateClonePlan(signed,identity,plan);
   assert.throws(()=>validateCloneTarget(target,{...approval,scope:'apply-00600-to-00700'},now));

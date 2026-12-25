@@ -41,7 +41,7 @@ try {
  console.log('Disposable PostgreSQL',container,sql('show server_version;'));
  sql(schemaBootstrapSql);
  sql('create schema supabase_migrations; create table supabase_migrations.schema_migrations(version text primary key,name text,statements text[]);');
- const migrations=migrationSnapshot();assert.equal(migrations.length,104);
+ const migrations=migrationSnapshot();assert.equal(migrations.length,105);
  const history=()=>JSON.parse(sql("select jsonb_build_object('rows',"+historyJson+",'sha256',"+historyHash+");"));
  const applyThrough=last=>{const prior=history();const next=migrations.slice(prior.rows.length).filter(m=>m.version<=last);for(const m of next)sql('begin;'+m.sql+"\ninsert into supabase_migrations.schema_migrations values("+[literal(m.version),literal(m.name.slice(15,-4)),'array['+literal(m.sql)+']'].join(',')+");commit;");};
  applyThrough('20261013000600');
@@ -59,7 +59,7 @@ try {
  await f.as(null);
  assert.equal(sql('select count(*) from public.finance_payable_event_links where assignment_id='+literal(assignment)), '1','Fixture must have a real bridge link');
  const original=history();assert.equal(original.rows.at(-1).version,baseline);assert.equal(original.rows.length,cloneBaselines[baseline]);
- const plan=snapshotPlan(original.rows,migrations);assert.equal(plan.pending.length,104-original.rows.length);
+ const plan=snapshotPlan(original.rows,migrations);assert.equal(plan.pending.length,105-original.rows.length);
  const before=JSON.parse(sql(reconciliationSql(baseline,false)));assert.ok(before.historical.projects.count>0);
  assert.ok(before.historical.work_payable_events.count>0);assert.ok(before.historical.finance_journals.count>0);
  // Actual pg_dump/pg_restore on two databases inside this isolated container.

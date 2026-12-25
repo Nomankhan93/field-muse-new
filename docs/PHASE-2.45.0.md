@@ -17,7 +17,7 @@ turn on real identity-document intake, real GPS, or real money by itself.
 | Consent capture/versioning | Partial | Project policy consent version/notice + immutable policy revisions (`supabase/migrations/20260926000100_governance_verification.sql`, `ProjectGovernance.tsx`); survey consent + attachment consent authority (`SurveyForm.tsx`, `CaptureFields.tsx`); no per-subject consent ledger, withdrawal, or consent-version pinning per record |
 | Retention enforcement (FE-09) | Partial (policy only) | `retention_days` published per policy; UI states "deletion and exports are not automated" — no enforcement job, legal hold, or deletion proof |
 | Document quarantine + scanning | Absent | No quarantine state; `Documents.tsx` states "server-side malware scanning is not part of this release" |
-| MFA + step-up (by capability) | Absent | No MFA/TOTP/AAL2/step-up code in `src/` or migrations |
+| MFA + step-up (by capability) | Done in WP-3 (code-side) | TOTP enrollment + AAL2 step-up in `src/lib/mfaStepUp.ts` / `MfaSecurityPanel.tsx`, audit+recovery migration 00760; hosted MFA enablement + server RPC guard still pending (see WP-3) |
 | PKCE migration (SEC-02) | Absent | `src/lib/supabase/client.ts`: `flowType: "implicit"`, `detectSessionInUrl: true` |
 | Session revocation (SEC-06) | Partial → **done in WP-2** | Was local-scope only; now `others`/`global` UI + `src/lib/sessionRevocation.ts`. Admin session kill still absent |
 | Env allowlist (SEC-04) | Partial → **done in WP-1** | `scripts/check-env.mjs` was denylist-only (secret-shaped names/values); now allowlist |
@@ -76,9 +76,55 @@ turn on real identity-document intake, real GPS, or real money by itself.
        `/reset` → new password → sign-in), sign-in, and sign-out
        scopes; report any failure before real users are directed to
        reset.
-- **WP-3 MFA + capability step-up:** TOTP enrollment, AAL2 checks defined by
-  capability (finance-sensitive first), step-up tests. Needs owner MFA
-  policy decision (D-245-2).
+- **WP-3 MFA + capability step-up: done (code-side).** D-245-2 policy
+  adopted under owner standing autonomy (2026-12-24): TOTP MFA; AAL2/step-up
+  required for `manageFinance`, `manageAccounts`, `manageMemberships`,
+  `managePlatformOperations`, and workspace finance via project/organization
+  ownership (`manageWorkspaceFinance`); auditor/manager review roles hold
+  none of those capabilities and are excluded. 14-day enrollment grace from
+  first gated encounter (unenrolled allowed in with warning; enrolled users
+  must step up immediately; after grace, enroll+verify is required).
+  `src/lib/mfaStepUp.ts` is the central helper (`requiresStepUp`,
+  `gatedCapabilityForPage`, `evaluateStepUp`); AppShell blocks gated pages
+  (Withdrawal operations, Project funding, Memberships, Accounts) behind
+  `MfaSecurityPanel` (enroll QR/secret + verify, step-up prompt, factor
+  list/unenroll at AAL2, recovery request) and adds a sidebar
+  "Security (MFA)" entry. Login itself is unchanged. Migration
+  `20261013000760_mfa_audit_recovery.sql` (head 00760 / 105 migrations, pins
+  updated) adds append-only `mfa_audit_events`, `mfa_recovery_requests`
+  (one pending per user, admin review), and `app_private.jwt_aal()`.
+  Covered by `npm run test:mfa-245` (18 scenarios incl. AAL1-denied/AAL2-
+  allowed, grace expiry, mocked Supabase MFA state machine, 00760 RLS
+  negatives) in the `npm test` chain. Local `supabase/config.toml` TOTP
+  enroll/verify enabled.
+  - **Hosted steps still required (owner/hosted config, not code):**
+    1. Hosted Supabase dashboard → Authentication → Multi-Factor: enable
+       TOTP enrollment and verification (mirrors `supabase/config.toml`).
+       Until then the app degrades gracefully: gated capabilities stay
+       available with a clear "not enabled on the hosted auth service"
+       notice — no crash, no lockout of synthetic/current users.
+    2. Apply migration 00760 to the hosted database (with the pending
+       00730/00740/00750 set if not already applied) so audit/recovery rows
+       persist; code treats audit as best-effort and recovery filing fails
+       with an explicit message until the table exists hosted-side.
+    3. Verify on production with a test finance account: enroll TOTP,
+       sign out/in, confirm Withdrawal operations prompts for step-up at
+       AAL1 and opens at AAL2; confirm an auditor account is never prompted.
+  - **Recovery process (admin-verified reset):** user files a request in
+    the Security (MFA) panel → row in `mfa_recovery_requests` (pending) →
+    platform admin verifies identity out of band, approves the row
+    (`reviewed_by` = admin), removes the user's factor in hosted Supabase
+    Auth (Authentication → Users → MFA factors), marks the request
+    `completed`; audit events record each step. User re-enrolls on next
+    gated access (grace clock is per-user first encounter, so a reset user
+    past grace must enroll immediately — intended).
+  - **Server-side RPC guard: follow-up, deliberately not in this WP.**
+    Hard AAL2 checks inside existing finance RPCs would break AAL1
+    synthetic/current users while hosted MFA is disabled (no AAL2 token can
+    exist) and during enrollment grace. Once hosted MFA is enabled and
+    grace has expired for privileged accounts, gate finance-sensitive RPCs
+    on `app_private.jwt_aal() = 'aal2'` (helper already shipped) with
+    negative tests, in its own migration.
 - **WP-4 Consent ledger + retention enforcement (FE-09):** per-subject
   consent capture/version/withdrawal, retention enforcement with legal hold
   and deletion proof. Needs owner retention periods (D-245-3). Migration
@@ -98,8 +144,8 @@ turn on real identity-document intake, real GPS, or real money by itself.
 
 - **D-245-1 Document scanning:** provider/approach (e.g. hosted AV API,
   ClamAV service, or defer + keep intake OFF) and who pays/operates it.
-- **D-245-2 MFA policy:** which capabilities require AAL2/step-up, grace
-  period, recovery process for lost factors.
+- **D-245-2 MFA policy: decided** (WP-3, under standing autonomy):
+  capabilities, 14-day grace, and admin-verified recovery as above.
 - **D-245-3 Retention periods:** per data class (identity docs, consent
   records, attendance/GPS, finance), legal-hold rules.
 - **D-245-4 Hosted Auth evidence:** current hosted Auth config (flow,
@@ -115,7 +161,9 @@ turn on real identity-document intake, real GPS, or real money by itself.
 - Env allowlist fails closed on unknown `VITE_*` (WP-1, negative tests).
 - Reset-flow + PKCE tests pass before the PKCE part of WP-2 merges;
   no half-migrated auth (session-revocation part merged separately).
-- Step-up negative tests: finance-sensitive capability denied at AAL1.
+- Step-up negative tests: finance-sensitive capability denied at AAL1
+  (WP-3 done, `test:mfa-245`; hosted enablement + server RPC guard remain
+  as the WP-3 follow-ups above).
 - Consent withdrawal + retention enforcement proven on clone with
   negative tests (legal hold blocks deletion).
 - Quarantined document cannot be downloaded/shared before scan pass.
