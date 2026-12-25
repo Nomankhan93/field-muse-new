@@ -12,6 +12,7 @@ import {
   sha256OfFile,
   verifyDownloadedHash,
 } from "../../lib/documentQuarantine";
+import { IdentityPanel } from "./IdentityPanel";
 export function Documents({
   userId,
   owner,
@@ -369,6 +370,7 @@ export function Documents({
         quarantined files stay blocked until scan pass or an audited manual
         release, and legacy files are labelled unscanned.
       </p>
+      <IdentityPanel userId={userId} owner={owner} reviewer={reviewer} />
     </section>
   );
 }

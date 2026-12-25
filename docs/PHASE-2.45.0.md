@@ -13,7 +13,7 @@ turn on real identity-document intake, real GPS, or real money by itself.
 
 | Scope item | State | Evidence |
 |---|---|---|
-| Beneficiary/worker identity lifecycle | Partial | Worker documents UI with review (`src/features/volunteers/Documents.tsx`, "Identity documents are optional"); no CNIC/national-ID model, no identity lifecycle states, no duplicate-identity matching in code/migrations |
+| Beneficiary/worker identity lifecycle | Done in WP-6 (code-side) | Lifecycle states + reviewer verification + hash-only duplicate matching in migration 00790 / `src/lib/identityLifecycle.ts`; real-ID intake OFF, no raw CNIC stored. Was: worker documents UI only, no lifecycle states or duplicate matching |
 | Consent capture/versioning | Done in WP-4 (code-side) | Per-subject append-only ledger migration 00770 + `src/lib/consentLedger.ts` / privacy panel; hosted apply pending (see WP-4). Was: | Project policy consent version/notice + immutable policy revisions (`supabase/migrations/20260926000100_governance_verification.sql`, `ProjectGovernance.tsx`); survey consent + attachment consent authority (`SurveyForm.tsx`, `CaptureFields.tsx`); no per-subject consent ledger, withdrawal, or consent-version pinning per record |
 | Retention enforcement (FE-09) | Done in WP-4 (code-side) | Enforcement function + legal hold + deletion proof in migration 00770; hosted apply + scheduling pending (see WP-4). Was: | `retention_days` published per policy; UI states "deletion and exports are not automated" — no enforcement job, legal hold, or deletion proof |
 | Document quarantine + scanning | Done in WP-5 (code-side, provider deferred) | Quarantine state + sha256 pinning + manual release in migration 00780; no scanning provider yet (D-245-1), real-ID intake OFF. Was: no quarantine state |
@@ -234,8 +234,64 @@ turn on real identity-document intake, real GPS, or real money by itself.
        stay quarantined; retries are idempotent because the RPC only
        acts on quarantined rows. No provider keys in the frontend, no
        public webhook without signature verification.
-- **WP-6 Identity lifecycle:** worker/beneficiary identity states,
-  verification, duplicate matching — only on WP-4/WP-5 controls.
+- **WP-6 Identity lifecycle: done (code-side).** Migration
+  `20261013000790_identity_lifecycle.sql` (head 00790 / 108 migrations,
+  pins updated) adds `identity_records` (one per subject; worker =
+  `accounts.id`, beneficiary = `registry_persons.id` with org derived via
+  its survey project) with states
+  unverified/pending_review/verified/rejected/expired/revoked, verification
+  method, verified_by/at, expires_at (default +2 years), document reference
+  to a released `volunteer_documents` identity document (beneficiary
+  document_id always null — no beneficiary document store), and a nullable
+  `identifier_fingerprint`: a 64-hex salted hash computed only by a
+  backend/test path with a server-side salt that is never stored or sent to
+  the browser. **No raw CNIC/national ID is collected or stored, and the UI
+  has no ID-number field.** A partial unique index allows at most one
+  verified record per fingerprint; verifying a duplicate flags
+  `duplicate_flag` and leaves the record pending. Transitions only via RPCs
+  (`submit_identity_for_review`, `review_identity`, `revoke_identity`,
+  `withdraw_identity_submission`, reviewer-only `check_identity_duplicate`
+  returning existence/state only, reviewer-only `identity_review_queue`,
+  service-role `expire_identity_records` sweep); direct DML is revoked and
+  guard-trigger-blocked, reviewer capability is `can_manage_volunteers()`
+  (manageVolunteers-equivalent), self-verify/self-revoke refused, reason
+  required for reject/revoke, referenced documents must be released from
+  quarantine (WP-5), every transition appends to append-only
+  `identity_events` + `audit_events`. RLS: worker-own + reviewer/platform
+  read, beneficiary reviewer-only, no NGO-admin read (no cross-org identity
+  leakage); fingerprint and duplicate_flag are withheld from authenticated
+  column SELECT (duplicate warning reaches reviewers via the queue RPC
+  only). `src/lib/identityLifecycle.ts` + `IdentityPanel` in Documents
+  (own status/submit/withdraw, reviewer queue verify/reject/revoke with
+  reason + duplicate warning, intake-OFF notice preserved) degrade
+  gracefully until 00790 is hosted. Covered by
+  `npm run test:identity-245` (10 scenarios incl. invalid transitions,
+  self-verify and unauthorized refusal, duplicate flag without subject/org
+  leak, expiry sweep, append-only audit, RLS/column negatives, quarantined
+  document cannot verify, beneficiary lifecycle) in `npm test`.
+  - **Hosted steps still required (owner/hosted, not code):**
+    1. Deploy this frontend first (it degrades gracefully), then apply
+       migration 00790 to the hosted database (with any pending
+       00730–00780 set).
+    2. Schedule `expire_identity_records()` as service role (pg_cron or
+       hosted scheduler, daily) so verified identities expire on time;
+       until scheduled, expiry is enforced lazily in the UI
+       (`isIdentityCurrent`) but state flips only on sweep.
+    3. Verify on production with synthetic accounts: submit → reviewer
+       verify/reject/revoke, confirm self-verify is refused, a quarantined
+       identity document cannot be submitted, and the duplicate warning
+       appears in the reviewer queue for a synthetic duplicate fingerprint
+       seeded via backend SQL.
+    4. Before any fingerprint is computed for real people (D-245-5 gate):
+       provision the fingerprint salt/HMAC key in backend secret storage
+       (never in the frontend, database, or repo), define key rotation
+       (fingerprints must be recomputed or versioned), and record the
+       lawful basis/consent purpose (`identity_verification` in the WP-4
+       ledger) for duplicate matching.
+  - **D-245-5 gate restated:** real-ID intake remains OFF
+    (`REAL_ID_INTAKE_ENABLED=false`) after WP-6. WP-6 builds lifecycle
+    machinery only; enabling intake still needs WP-3–WP-6 hosted
+    verification plus the owner's explicit D-245-5 yes, in its own change.
 - **WP-7 Abuse controls + Node alignment (SEC-05/TEST-05):** hosted Auth
   rate-limit/captcha evidence (owner), one Node version statement across
   engines/CI/Vercel (workflow/Vercel parts are owner-only).
@@ -275,5 +331,9 @@ turn on real identity-document intake, real GPS, or real money by itself.
 - Quarantined document cannot be downloaded/shared before scan pass
   (WP-5 done code-side, `test:quarantine-245`; hosted apply + storage
   verification still pending).
+- Identity lifecycle transitions reviewer-gated, never self-verified,
+  duplicate fingerprint flagged without cross-org data leak, quarantined
+  document cannot verify identity (WP-6 done code-side,
+  `test:identity-245`; hosted apply + expiry scheduling still pending).
 - Hosted Auth config evidenced by owner.
 - Real-ID intake OFF until all above verified + D-245-5 yes.

@@ -2644,6 +2644,111 @@ recorded_at?: string;
 };
 Relationships: [];
 };
+identity_events: {
+Row: {
+id: number;
+identity_record_id: string;
+subject_type: string;
+subject_id: string;
+actor_id: string | null;
+event_type: string;
+from_state: string | null;
+to_state: string;
+verification_method: string | null;
+reason: string | null;
+created_at: string;
+};
+Insert: {
+id?: number;
+identity_record_id: string;
+subject_type: string;
+subject_id: string;
+actor_id?: string | null;
+event_type: string;
+from_state?: string | null;
+to_state: string;
+verification_method?: string | null;
+reason?: string | null;
+created_at?: string;
+};
+Update: {
+id?: number;
+identity_record_id?: string;
+subject_type?: string;
+subject_id?: string;
+actor_id?: string | null;
+event_type?: string;
+from_state?: string | null;
+to_state?: string;
+verification_method?: string | null;
+reason?: string | null;
+created_at?: string;
+};
+Relationships: [];
+};
+identity_records: {
+Row: {
+id: string;
+subject_type: string;
+subject_id: string;
+organization_id: string | null;
+state: string;
+verification_method: string | null;
+document_id: string | null;
+identifier_fingerprint: string | null;
+duplicate_flag: boolean;
+verified_by: string | null;
+verified_at: string | null;
+expires_at: string | null;
+decided_by: string | null;
+decided_at: string | null;
+decision_reason: string | null;
+created_at: string;
+updated_at: string;
+version: number;
+};
+Insert: {
+id?: string;
+subject_type: string;
+subject_id: string;
+organization_id?: string | null;
+state?: string;
+verification_method?: string | null;
+document_id?: string | null;
+identifier_fingerprint?: string | null;
+duplicate_flag?: boolean;
+verified_by?: string | null;
+verified_at?: string | null;
+expires_at?: string | null;
+decided_by?: string | null;
+decided_at?: string | null;
+decision_reason?: string | null;
+created_at?: string;
+updated_at?: string;
+version?: number;
+};
+Update: {
+id?: string;
+subject_type?: string;
+subject_id?: string;
+organization_id?: string | null;
+state?: string;
+verification_method?: string | null;
+document_id?: string | null;
+identifier_fingerprint?: string | null;
+duplicate_flag?: boolean;
+verified_by?: string | null;
+verified_at?: string | null;
+expires_at?: string | null;
+decided_by?: string | null;
+decided_at?: string | null;
+decision_reason?: string | null;
+created_at?: string;
+updated_at?: string;
+version?: number;
+};
+Relationships: [];
+};
 independent_verification_events: {
 Row: {
 id: number;
@@ -5978,6 +6083,10 @@ p_project: string | null;
 p_name: string | null;
 p_birth: string | null;
 }; Returns: Json };
+check_identity_duplicate: { Args: {
+p_fingerprint: string | null;
+p_exclude_record_id?: string | null;
+}; Returns: Json };
 check_work_assignment_conflicts: { Args: {
 p_project: string | null;
 p_user: string | null;
@@ -6234,6 +6343,9 @@ p_project: string | null;
 }; Returns: Json };
 e_wallet_payout_policy: { Args: {
 }; Returns: Json };
+expire_identity_records: { Args: {
+p_now?: string | null;
+}; Returns: Json };
 expire_work_assignment_offer: { Args: {
 p_id: string | null;
 p_request: string | null;
@@ -6313,6 +6425,8 @@ p_geography?: string | null;
 }; Returns: Json };
 get_shared_beneficiary_summary: { Args: {
 p_grant: string | null;
+}; Returns: Json };
+identity_review_queue: { Args: {
 }; Returns: Json };
 invite_organization_member: { Args: {
 p_org: string | null;
@@ -6820,6 +6934,14 @@ p_status: string | null;
 p_note: string | null;
 p_version: number | null;
 }; Returns: undefined };
+review_identity: { Args: {
+p_record_id: string | null;
+p_decision: string | null;
+p_reason?: string | null;
+p_method?: string | null;
+p_expires_at?: string | null;
+p_fingerprint?: string | null;
+}; Returns: Json };
 review_independent_verification: { Args: {
 p_id: string | null;
 p_decision: string | null;
@@ -6896,6 +7018,10 @@ p_id: string | null;
 p_note: string | null;
 p_version: number | null;
 }; Returns: undefined };
+revoke_identity: { Args: {
+p_record_id: string | null;
+p_reason: string | null;
+}; Returns: Json };
 revoke_project_staff: { Args: {
 p_id: string | null;
 p_reason: string | null;
@@ -7216,6 +7342,13 @@ p_reliability: number | null;
 p_communication: number | null;
 p_note: string | null;
 }; Returns: string };
+submit_identity_for_review: { Args: {
+p_subject_type: string | null;
+p_subject_id: string | null;
+p_document_id?: string | null;
+p_method?: string | null;
+p_fingerprint?: string | null;
+}; Returns: Json };
 submit_partner_ngo_application: { Args: {
 p_id: string | null;
 p_version: number | null;
@@ -7308,6 +7441,9 @@ p_id: string | null;
 p_note: string | null;
 p_version: number | null;
 }; Returns: undefined };
+withdraw_identity_submission: { Args: {
+p_record_id: string | null;
+}; Returns: Json };
 withdraw_partner_ngo_application: { Args: {
 p_id: string | null;
 p_version: number | null;

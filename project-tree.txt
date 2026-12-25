@@ -575,6 +575,7 @@
 ./scripts/test-geography-reference.mjs
 ./scripts/test-grants2415.mjs
 ./scripts/test-identity-workspaces2251.mjs
+./scripts/test-identity245.mjs
 ./scripts/test-late-payable-extended1-2431hr2.mjs
 ./scripts/test-late-payable-extended2-2431hr2.mjs
 ./scripts/test-late-payable-extended3-2431hr2.mjs
@@ -869,6 +870,7 @@
 ./src/features/volunteers/Directory.tsx
 ./src/features/volunteers/Documents.tsx
 ./src/features/volunteers/ExperiencePanel.tsx
+./src/features/volunteers/IdentityPanel.tsx
 ./src/features/volunteers/ProfileDetailsView.tsx
 ./src/features/volunteers/ProfileForm.tsx
 ./src/features/volunteers/ProfilePhoto.tsx
@@ -901,6 +903,7 @@
 ./src/lib/documentQuarantine.ts
 ./src/lib/files
 ./src/lib/files/validateFile.ts
+./src/lib/identityLifecycle.ts
 ./src/lib/mfaStepUp.ts
 ./src/lib/observability.ts
 ./src/lib/sessionRevocation.ts
@@ -1028,6 +1031,7 @@
 ./supabase/migrations/20261013000760_mfa_audit_recovery.sql
 ./supabase/migrations/20261013000770_consent_ledger_retention.sql
 ./supabase/migrations/20261013000780_document_quarantine.sql
+./supabase/migrations/20261013000790_identity_lifecycle.sql
 ./supabase/snippets
 ./supabase/snippets/.gitkeep
 ./tsconfig.json
