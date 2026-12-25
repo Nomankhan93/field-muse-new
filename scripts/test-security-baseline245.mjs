@@ -66,19 +66,34 @@ ok('SEC-04 secret-shaped frontend variable still fails (negative)', () => {
   assert.match(r.stderr + r.stdout, /server secret/);
 });
 
-ok('SEC-04 Vercel system aliases pass on Vercel, incl. observability config', () => {
+ok('SEC-04 Vercel system aliases pass on Vercel, incl. observability + previous SHA', () => {
   const r = runCheckEnv({
     VERCEL: '1',
     VERCEL_ENV: 'production',
     VITE_SUPABASE_URL: 'https://example.supabase.co',
     VITE_SUPABASE_ANON_KEY: 'sb_publishable_example',
+    VITE_VERCEL: '1',
     VITE_VERCEL_ENV: 'production',
     VITE_VERCEL_TARGET_ENV: 'production',
     VITE_VERCEL_URL: 'field-muse-new-abc.vercel.app',
     VITE_VERCEL_BRANCH_URL: 'field-muse-new-git-main.vercel.app',
     VITE_VERCEL_PROJECT_PRODUCTION_URL: 'field-muse-new.vercel.app',
+    VITE_VERCEL_REGION: 'iad1',
+    VITE_VERCEL_DEPLOYMENT_ID: 'dpl_example',
+    VITE_VERCEL_PROJECT_ID: 'prj_example',
+    VITE_VERCEL_PROJECT_NAME: 'field-muse-new',
+    VITE_VERCEL_ORG_ID: 'team_example',
+    VITE_VERCEL_GIT_PROVIDER: 'github',
+    VITE_VERCEL_GIT_REPO_SLUG: 'field-muse-new',
+    VITE_VERCEL_GIT_REPO_OWNER: 'Nomankhan93',
+    VITE_VERCEL_GIT_REPO_ID: '123456789',
     VITE_VERCEL_GIT_COMMIT_REF: 'main',
     VITE_VERCEL_GIT_COMMIT_SHA: '0'.repeat(40),
+    VITE_VERCEL_GIT_COMMIT_MESSAGE: 'example',
+    VITE_VERCEL_GIT_COMMIT_AUTHOR_LOGIN: 'Nomankhan93',
+    VITE_VERCEL_GIT_COMMIT_AUTHOR_NAME: 'Nomankhan93',
+    VITE_VERCEL_GIT_PREVIOUS_SHA: '1'.repeat(40),
+    VITE_VERCEL_GIT_PULL_REQUEST_ID: '',
     VITE_VERCEL_OBSERVABILITY_CLIENT_CONFIG:
       '{"analytics":{"scriptSrc":"x/script.js","viewEndpoint":"x/view"},' +
       '"speedInsights":{"scriptSrc":"y/script.js","endpoint":"y/vitals"}}',
@@ -86,15 +101,28 @@ ok('SEC-04 Vercel system aliases pass on Vercel, incl. observability config', ()
   assert.equal(r.status, 0, r.stderr);
 });
 
-ok('SEC-04 unknown VITE_VERCEL_* still fails closed (negative, no prefix pass)', () => {
-  const r = runCheckEnv({ VERCEL: '1', VITE_VERCEL_SOME_NEW_THING: '1' });
-  assert.notEqual(r.status, 0);
-  assert.match(r.stderr + r.stdout, /not on the allowlist/);
+ok('SEC-04 future VITE_VERCEL_* system name passes on Vercel (prefix class)', () => {
+  // Exact-name enumeration broke production deploy twice when Vercel
+  // injected new system names; the prefix class is accepted only on
+  // Vercel and envPrefix keeps it out of the bundle (asserted below).
+  const r = runCheckEnv({ VERCEL: '1', VITE_VERCEL_SOME_FUTURE_SYSTEM_VAR: '1' });
+  assert.equal(r.status, 0, r.stderr);
 });
 
-ok('SEC-04 secret-named VITE_VERCEL_* still fails (negative)', () => {
-  const r = runCheckEnv({ VERCEL: '1', VITE_VERCEL_SECRET_TOKEN: 'x' });
-  assert.notEqual(r.status, 0);
+ok('SEC-04 secret/token-named VITE_VERCEL_* still fails (negative)', () => {
+  for (const name of [
+    'VITE_VERCEL_SECRET_TOKEN',
+    'VITE_VERCEL_AUTOMATION_BYPASS_SECRET',
+    'VITE_VERCEL_OIDC_TOKEN',
+    'VITE_VERCEL_PRIVATE_KEY',
+  ]) {
+    const r = runCheckEnv({ VERCEL: '1', [name]: 'x' });
+    assert.notEqual(r.status, 0, name);
+    assert.match(r.stderr + r.stdout, /Server secret variable/, name);
+  }
+  const sb = runCheckEnv({ VERCEL: '1', VITE_VERCEL_GIT_COMMIT_SHA: 'sb_secret_example' });
+  assert.notEqual(sb.status, 0);
+  assert.match(sb.stderr + sb.stdout, /server secret/);
 });
 
 ok('SEC-04 Vercel aliases are not accepted off Vercel (negative)', () => {
@@ -111,3 +139,4 @@ ok('SEC-04 vite envPrefix keeps Vercel metadata out of the bundle', () => {
 });
 
 console.log(`security-baseline-245: ${passed}/11 PASS`);
+assert.equal(passed, 11);
