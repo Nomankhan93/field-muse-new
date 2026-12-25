@@ -1597,6 +1597,45 @@ updated_at?: string;
 };
 Relationships: [];
 };
+document_quarantine_events: {
+Row: {
+id: number;
+document_id: string;
+owner_id: string;
+actor_id: string | null;
+event_type: string;
+scan_status: string;
+scanner: string | null;
+reason: string | null;
+sha256_hash: string | null;
+created_at: string;
+};
+Insert: {
+id?: number;
+document_id: string;
+owner_id: string;
+actor_id?: string | null;
+event_type: string;
+scan_status: string;
+scanner?: string | null;
+reason?: string | null;
+sha256_hash?: string | null;
+created_at?: string;
+};
+Update: {
+id?: number;
+document_id?: string;
+owner_id?: string;
+actor_id?: string | null;
+event_type?: string;
+scan_status?: string;
+scanner?: string | null;
+reason?: string | null;
+sha256_hash?: string | null;
+created_at?: string;
+};
+Relationships: [];
+};
 e_wallet_manual_operations: {
 Row: {
 id: string;
@@ -4655,6 +4694,14 @@ reviewed_by: string | null;
 reviewed_at: string | null;
 created_at: string;
 version: number;
+sha256_hash: string | null;
+scan_status: string;
+scanned_at: string | null;
+scanner: string | null;
+hash_mismatch: boolean;
+quarantine_released_at: string | null;
+quarantine_released_by: string | null;
+quarantine_release_reason: string | null;
 };
 Insert: {
 id?: string;
@@ -4671,6 +4718,14 @@ reviewed_by?: string | null;
 reviewed_at?: string | null;
 created_at?: string;
 version?: number;
+sha256_hash?: string | null;
+scan_status?: string;
+scanned_at?: string | null;
+scanner?: string | null;
+hash_mismatch?: boolean;
+quarantine_released_at?: string | null;
+quarantine_released_by?: string | null;
+quarantine_release_reason?: string | null;
 };
 Update: {
 id?: string;
@@ -4687,6 +4742,14 @@ reviewed_by?: string | null;
 reviewed_at?: string | null;
 created_at?: string;
 version?: number;
+sha256_hash?: string | null;
+scan_status?: string;
+scanned_at?: string | null;
+scanner?: string | null;
+hash_mismatch?: boolean;
+quarantine_released_at?: string | null;
+quarantine_released_by?: string | null;
+quarantine_release_reason?: string | null;
 };
 Relationships: [];
 };
@@ -5815,6 +5878,7 @@ p_name: string | null;
 p_type: string | null;
 p_bytes: number | null;
 p_kind: string | null;
+p_sha256: string | null;
 }; Returns: Json };
 begin_partner_ngo_document_delete: { Args: {
 p_id: string | null;
@@ -6553,6 +6617,12 @@ p_captured_at: string | null;
 p_request_id: string | null;
 p_version: number | null;
 }; Returns: Json };
+record_document_scan_result: { Args: {
+p_id: string | null;
+p_result: string | null;
+p_scanner: string | null;
+p_sha256?: string | null;
+}; Returns: Json };
 record_organization_funding: { Args: {
 p_source: string | null;
 p_amount: number | null;
@@ -6563,6 +6633,11 @@ refresh_operational_task_escalations: { Args: {
 }; Returns: number };
 registry_match_candidates: { Args: {
 p_person: string | null;
+}; Returns: Json };
+release_document_from_quarantine: { Args: {
+p_id: string | null;
+p_reason: string | null;
+p_verified_sha256?: string | null;
 }; Returns: Json };
 release_project_funding: { Args: {
 p_project: string | null;

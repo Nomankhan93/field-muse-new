@@ -669,6 +669,7 @@
 ./scripts/test-project-lifecycle24115.mjs
 ./scripts/test-project-team2427.mjs
 ./scripts/test-project-workspace2421.mjs
+./scripts/test-quarantine245.mjs
 ./scripts/test-realization-concurrency2431e.mjs
 ./scripts/test-realization-ui2431e.mjs
 ./scripts/test-realization-upgrade2431e.mjs
@@ -897,6 +898,7 @@
 ./src/features/workspaces/access.ts
 ./src/lib
 ./src/lib/consentLedger.ts
+./src/lib/documentQuarantine.ts
 ./src/lib/files
 ./src/lib/files/validateFile.ts
 ./src/lib/mfaStepUp.ts
@@ -1025,6 +1027,7 @@
 ./supabase/migrations/20261013000750_fin01_generic_reversal_bypass.sql
 ./supabase/migrations/20261013000760_mfa_audit_recovery.sql
 ./supabase/migrations/20261013000770_consent_ledger_retention.sql
+./supabase/migrations/20261013000780_document_quarantine.sql
 ./supabase/snippets
 ./supabase/snippets/.gitkeep
 ./tsconfig.json
