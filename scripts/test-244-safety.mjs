@@ -90,12 +90,36 @@ await ok('FIN-01 direct reversal of withdrawal-allocated payment is refused',asy
       values($1,$2,'payment_reversal',100,'double dip attempt',$3,$4,$5)`,[unit,assignA,payment,manager,crypto.randomUUID()]),
     /Withdrawal-allocated payment cannot be reversed directly/);
 });
-await ok('FIN-01 legitimate withdrawal reversal path remains allowed',async()=>{
+await ok('FIN-01 reversal_request_id alone is not authority (00750)',async()=>{
+  // Authenticated caller with the exact UUID but no finance-admin identity
+  // and no dedicated-operation marker: refused by the trigger. (Grant and
+  // policy exist only inside this rolled-back transaction; production
+  // authenticated has neither. Full RPC-level scenarios: test-fin01-245.)
   await db.exec('BEGIN');
+  await db.exec('grant insert on public.work_payable_events to authenticated');
+  await db.exec('create policy fin01_244_insert on public.work_payable_events for insert to authenticated with check(true)');
+  await db.query("select set_config('request.jwt.claim.sub',$1,true)",[manager]);
+  await db.exec('SET ROLE authenticated');
+  await assert.rejects(
+    db.query(`insert into public.work_payable_events(unit_id,assignment_id,kind,amount,note,reverses,actor_id,request_id)
+      values($1,$2,'payment_reversal',100,'uuid only attempt',$3,$4,$5)`,[unit,assignA,payment,manager,reversalRequest]),
+    /Withdrawal-allocated payment cannot be reversed directly/);
+  await db.exec('ROLLBACK');await db.exec('RESET ROLE');
+});
+await ok('FIN-01 legitimate dedicated withdrawal reversal remains allowed',async()=>{
+  // Dedicated context: finance admin (can_manage_finance) plus the
+  // transaction-local marker naming the withdrawal, full allocation match.
+  await db.query("update public.accounts set platform_role='admin' where id=$1",[manager]);
+  await db.exec('BEGIN');
+  await db.exec('grant insert on public.work_payable_events to authenticated');
+  await db.exec('create policy fin01_244_insert on public.work_payable_events for insert to authenticated with check(true)');
+  await db.query("select set_config('request.jwt.claim.sub',$1,true)",[manager]);
+  await db.query("select set_config('app.withdrawal_reversal_id',$1,true)",[withdrawal]);
+  await db.exec('SET ROLE authenticated');
   const r=await one(`insert into public.work_payable_events(unit_id,assignment_id,kind,amount,note,reverses,actor_id,request_id)
     values($1,$2,'payment_reversal',100,'withdrawal reversal',$3,$4,$5) returning id`,[unit,assignA,payment,manager,reversalRequest]);
   assert.ok(r.id);
-  await db.exec('ROLLBACK');
+  await db.exec('ROLLBACK');await db.exec('RESET ROLE');
 });
 await ok('FIN-01 non-allocated payment reversal remains allowed',async()=>{
   const unit2=(await one(`insert into public.work_payable_units(assignment_id,source_kind,work_date,rate,currency,terms_snapshot,note,created_by,status)

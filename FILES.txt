@@ -550,6 +550,7 @@ scripts/test-field-storage211.mjs
 scripts/test-field-worker-workspace2200.mjs
 scripts/test-field-worker211.mjs
 scripts/test-field211.mjs
+scripts/test-fin01-245.mjs
 scripts/test-finance-payables2428.mjs
 scripts/test-financial-contract2431a.mjs
 scripts/test-financial-corrective-j1.mjs
@@ -958,6 +959,7 @@ supabase/migrations/20261013000710_dated_payable_limits.sql
 supabase/migrations/20261013000720_serialized_closure_replay.sql
 supabase/migrations/20261013000730_attendance_workspace_row_scope.sql
 supabase/migrations/20261013000740_withdrawal_allocation_reversal_guard.sql
+supabase/migrations/20261013000750_fin01_generic_reversal_bypass.sql
 supabase/snippets/.gitkeep
 tsconfig.json
 VALIDATION-2.43.1-B.md

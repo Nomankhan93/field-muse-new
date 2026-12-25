@@ -8,7 +8,7 @@ const env=process.env, baseline=env.FIELDLANCE_H_CLONE_BASELINE;
 assert.match(baseline??'',/^20261013000(?:600|650|700)$/,'Explicit clone baseline is required');
 const identity=releaseIdentity(), migrations=migrationSnapshot();verifyMigrationSnapshot(migrations,identity.migrations_sha256);
 const value=env.FIELDLANCE_H_CLONE_DATABASE_URL;
-const proposal={release,policy:clonePolicy,kind:'sanitized-clone-approval',scope:'apply-'+baseline.slice(-5)+'-to-00740',source_migration_head:baseline,target_migration_head:cloneHead,
+const proposal={release,policy:clonePolicy,kind:'sanitized-clone-approval',scope:'apply-'+baseline.slice(-5)+'-to-00750',source_migration_head:baseline,target_migration_head:cloneHead,
  updated_at:new Date().toISOString(),rehearsal_id:env.FIELDLANCE_H_CLONE_REHEARSAL_ID,challenge:env.FIELDLANCE_H_CLONE_CHALLENGE,owner:env.FIELDLANCE_H_CLONE_OWNER,source_project:env.FIELDLANCE_H_PROJECT_REF,
  history_sha256:'0'.repeat(64),snapshot_sha256:'0'.repeat(64),target:value,identity};
 const target=validateCloneTarget(value,proposal);verifyCloneInstance(target,proposal);

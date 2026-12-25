@@ -1,7 +1,8 @@
 # Release 2.45.0 — Identity, Consent & Privileged Security
 
 Status: in progress. Baseline: main `3f8d9ca` (2.44.0, migration head
-00740 / 103 migrations). Version stays 2.44.0 until 2.45 packaging.
+00740 / 103 migrations; FIN-01 follow-up migration 00750 since added,
+head 00750 / 104 migrations). Version stays 2.44.0 until 2.45 packaging.
 
 **Gate that governs this release: real-ID intake stays OFF** until identity
 hash/consent/retention/MFA/document-scanning controls are implemented and
@@ -49,7 +50,7 @@ turn on real identity-document intake, real GPS, or real money by itself.
 - **WP-4 Consent ledger + retention enforcement (FE-09):** per-subject
   consent capture/version/withdrawal, retention enforcement with legal hold
   and deletion proof. Needs owner retention periods (D-245-3). Migration
-  slot after 00740, pins updated in the same change.
+  slot after 00750, pins updated in the same change.
 - **WP-5 Document quarantine + scanning:** quarantine state, scan-before-
   release, hash pinning. Needs owner scanning choice (D-245-1). Real-ID
   intake remains OFF after this WP until the release gate passes.
