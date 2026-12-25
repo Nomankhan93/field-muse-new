@@ -205,10 +205,10 @@ Existing migration filenames are immutable historical ordering identifiers. New 
 - 20261013000750_fin01_generic_reversal_bypass.sql
 
 ===== TEST / SOURCE INVENTORY =====
-Test scripts (scripts/test-*.mjs): 183
-TypeScript/TSX source files: 137
+Test scripts (scripts/test-*.mjs): 184
+TypeScript/TSX source files: 138
 Markdown docs: 429
-Inventory files (excluding local/build/temp/backup state): 972
+Inventory files (excluding local/build/temp/backup state): 974
 
 ===== RELEASE COMMANDS =====
 npm run metadata:check

@@ -664,6 +664,7 @@ scripts/test-release-controls2431hr1.mjs
 scripts/test-routing-domain24111.mjs
 scripts/test-security-advisor24110.mjs
 scripts/test-security-baseline245.mjs
+scripts/test-session-revocation245.mjs
 scripts/test-sidebar-profile-grouping.mjs
 scripts/test-sql-authorization.mjs
 scripts/test-stabilization.mjs
@@ -845,6 +846,7 @@ src/features/workforce/WorkforceMarketplace.tsx
 src/features/workspaces/access.ts
 src/lib/files/validateFile.ts
 src/lib/observability.ts
+src/lib/sessionRevocation.ts
 src/lib/supabase/client.ts
 src/lib/supabase/database.types.ts
 src/main.tsx
