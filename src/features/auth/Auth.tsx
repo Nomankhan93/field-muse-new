@@ -11,10 +11,25 @@ import {
   ShieldCheck,
   UserRound,
 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { db } from "../../lib/supabase/client";
 import { publicAppUrl } from "../../app/publicOrigin";
 import { Field } from "../../shared/ui/FormFields";
+import {
+  GENERIC_FORGOT_MESSAGE,
+  GENERIC_SIGNUP_MESSAGE,
+  HONEYPOT_FIELD_NAME,
+  genericAuthError,
+  loadAttemptState,
+  recordFailure,
+  recordSuccess,
+  saveAttemptState,
+  sleep,
+  softSignalDelayMs,
+  waitMessage,
+  waitMs,
+  type AuthAttemptScope,
+} from "../../lib/authAbuseControls";
 type WorkspaceEntryIntent = "volunteer" | "ngo";
 
 type EntryCopy = {
@@ -106,6 +121,9 @@ export function Auth({
     [error, setError] = useState(initialError),
     [showPassword, setShowPassword] = useState(false),
     [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  // WP-7 soft timing signal: when this form (mode) was first shown.
+  const formRenderedAt = useRef(Date.now());
+  useEffect(() => { formRenderedAt.current = Date.now(); }, [mode]);
 
   useEffect(() => {
     if (recovery) setMode("reset");
@@ -141,10 +159,38 @@ export function Auth({
     const f = new FormData(e.currentTarget),
       email = String(f.get("email") || ""),
       password = String(f.get("password") || "");
+    // WP-7 (SEC-05) client-side throttling: progressive delay, then a bounded
+    // lockout after repeated failures, persisted locally per scope+account.
+    // First attempts are never delayed and a success clears the counter, so
+    // the legitimate path is not blocked; hosted Auth rate limits remain the
+    // authoritative control (see docs/PHASE-2.45.0.md WP-7).
+    const scope = mode as AuthAttemptScope;
+    const identifier = mode === "reset" ? "" : email;
+    let attemptState = loadAttemptState(scope, identifier);
+    if (waitMs(attemptState, Date.now()) > 0) {
+      setError(waitMessage(attemptState, Date.now()));
+      setBusy(false);
+      return;
+    }
+    // Honeypot / too-fast-submit are soft signals only: a short friction
+    // delay, never a refusal, so autofill cannot lock a legitimate user out.
+    await sleep(softSignalDelayMs({
+      honeypotValue: String(f.get(HONEYPOT_FIELD_NAME) || ""),
+      formRenderedAt: formRenderedAt.current,
+      submittedAt: Date.now(),
+    }));
+    const recordSend = () => {
+      // Sign-up / reset-email sends are the abusable action themselves, so
+      // each send counts toward send-spacing (first two free, then the same
+      // progressive schedule). Login/reset success clears instead.
+      attemptState = recordFailure(attemptState, Date.now());
+      saveAttemptState(scope, identifier, attemptState);
+    };
     try {
       if (mode === "login") {
         const r = await db!.auth.signInWithPassword({ email, password });
         if (r.error) throw r.error;
+        saveAttemptState(scope, identifier, recordSuccess());
         rememberFieldOwner(r.data.user.id);
         window.dispatchEvent(new Event("poem:field-unlocked"));
       }
@@ -159,6 +205,7 @@ export function Auth({
           },
         });
         if (r.error) throw r.error;
+        recordSend();
         setMessage(
           signupEntry === "ngo"
             ? "Account created. Confirm your email, then sign in to continue your organization application."
@@ -170,17 +217,35 @@ export function Auth({
           redirectTo: publicAppUrl("/reset"),
         });
         if (r.error) throw r.error;
-        setMessage("If this email is registered, a reset link will arrive shortly.");
+        recordSend();
+        setMessage(GENERIC_FORGOT_MESSAGE);
       }
       if (mode === "reset") {
         if (!recovery || !session) throw Error("Open the latest reset link from your email.");
         if (password !== f.get("confirm")) throw Error("Passwords do not match.");
         const r = await db!.auth.updateUser({ password });
         if (r.error) throw r.error;
+        saveAttemptState(scope, identifier, recordSuccess());
         done();
       }
     } catch (e) {
-      setError((e as Error).message);
+      const localMessage = (e as Error).message;
+      if (localMessage === "Passwords do not match." || localMessage === "Open the latest reset link from your email.") {
+        // Local validation, not a provider failure: show as-is, do not count.
+        setError(localMessage);
+      } else {
+        attemptState = recordFailure(attemptState, Date.now());
+        saveAttemptState(scope, identifier, attemptState);
+        // Generic, non-enumerating messages: the raw provider error is never
+        // shown, so sign-in/sign-up/reset cannot probe account existence.
+        const mapped = genericAuthError(scope, e as { message?: string; code?: string; status?: number });
+        if (mapped === GENERIC_FORGOT_MESSAGE || mapped === GENERIC_SIGNUP_MESSAGE) {
+          setMessage(mapped);
+        } else {
+          const wait = waitMessage(attemptState, Date.now());
+          setError(wait ? `${mapped} ${wait}` : mapped);
+        }
+      }
     } finally {
       setBusy(false);
     }
@@ -307,6 +372,15 @@ export function Auth({
                 </button>
               </div>
             )}
+
+            {/* Honeypot: hidden from people, filled only by naive bots. Soft
+                signal only (see authAbuseControls) — never a hard refusal. */}
+            <div className="sr-only" aria-hidden="true">
+              <label>
+                Company website
+                <input name={HONEYPOT_FIELD_NAME} type="text" tabIndex={-1} autoComplete="off" />
+              </label>
+            </div>
 
             <button className="primary wide auth-primary-action" disabled={busy}>
               {busy

@@ -4,6 +4,7 @@
 ./.github/workflows
 ./.github/workflows/release-validation.yml
 ./.gitignore
+./.node-version
 ./.nvmrc
 ./CHANGED_FILES_2_43_1_A.txt
 ./CHANGED_FILES_2_43_1_B.txt
@@ -517,6 +518,7 @@
 ./scripts/release-storage-check2431hr1.mjs
 ./scripts/schema-test-db.mjs
 ./scripts/test-244-safety.mjs
+./scripts/test-abuse-node245.mjs
 ./scripts/test-accessibility24120.mjs
 ./scripts/test-amendment-concurrency2431d.mjs
 ./scripts/test-amendment-funding2431d.mjs
@@ -899,6 +901,7 @@
 ./src/features/workspaces
 ./src/features/workspaces/access.ts
 ./src/lib
+./src/lib/authAbuseControls.ts
 ./src/lib/consentLedger.ts
 ./src/lib/documentQuarantine.ts
 ./src/lib/files
@@ -1032,6 +1035,7 @@
 ./supabase/migrations/20261013000770_consent_ledger_retention.sql
 ./supabase/migrations/20261013000780_document_quarantine.sql
 ./supabase/migrations/20261013000790_identity_lifecycle.sql
+./supabase/migrations/20261013000800_public_rpc_abuse_limits.sql
 ./supabase/snippets
 ./supabase/snippets/.gitkeep
 ./tsconfig.json
