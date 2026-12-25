@@ -710,6 +710,7 @@
 ./scripts/test-workspace-lifecycle-j1.mjs
 ./scripts/test-workspace-refresh24113.mjs
 ./scripts/verify-backup-restore2431h.mjs
+./scripts/verify-hosted-245.mjs
 ./src
 ./src/app
 ./src/app/App.tsx

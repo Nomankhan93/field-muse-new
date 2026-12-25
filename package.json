@@ -155,7 +155,8 @@
     "test:consent-retention-245": "node --experimental-strip-types scripts/test-consent-retention245.mjs",
     "test:quarantine-245": "node --experimental-strip-types scripts/test-quarantine245.mjs",
     "test:identity-245": "node --experimental-strip-types scripts/test-identity245.mjs",
-    "test:abuse-node-245": "node --experimental-strip-types scripts/test-abuse-node245.mjs"
+    "test:abuse-node-245": "node --experimental-strip-types scripts/test-abuse-node245.mjs",
+    "verify:hosted-245": "node scripts/verify-hosted-245.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.106.0",
