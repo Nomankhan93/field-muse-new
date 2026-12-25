@@ -49,6 +49,7 @@ ok('SEC-04 allowlisted frontend env passes', () => {
   const r = runCheckEnv({
     VITE_SUPABASE_URL: 'https://example.supabase.co',
     VITE_SUPABASE_ANON_KEY: 'sb_publishable_example',
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_example',
     VITE_PUBLIC_APP_ORIGIN: 'https://app.example.org',
   });
   assert.equal(r.status, 0, r.stderr);
