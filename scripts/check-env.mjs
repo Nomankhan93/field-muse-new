@@ -35,6 +35,10 @@ for (const file of ENV_FILES) {
 const ALLOWED_FRONTEND_ENV = new Set([
   'VITE_SUPABASE_URL',
   'VITE_SUPABASE_ANON_KEY',
+  // Public publishable key (sb_publishable_…) injected by the
+  // Vercel Supabase integration; same trust class as the anon
+  // key. Secret-shaped values still fail the checks below.
+  'VITE_SUPABASE_PUBLISHABLE_KEY',
   'VITE_PUBLIC_APP_ORIGIN',
 ]);
 
