@@ -4,14 +4,14 @@ import { release } from './release-evidence2431h.mjs';
 import { fresh, literal, query } from './hosted-release-guards2431h.mjs';
 
 export const cloneBaselines = Object.freeze({'20261013000600':89,'20261013000650':94,'20261013000700':99});
-export const cloneHead = '20261013000740';
+export const cloneHead = '20261013000750';
 export const clonePolicy = 'J1-R1-C-v2';
 export function validateClonePlan(approval, identity, plan) {
   assert.equal(approval.policy, clonePolicy);
   assert.deepEqual(approval.identity, identity, 'Clone approval belongs to different source');
   assert.equal(plan.applied.at(-1), approval.source_migration_head);
   assert.equal(plan.applied.length, cloneBaselines[approval.source_migration_head]);
-  assert.equal(plan.pending.length, 103 - plan.applied.length);
+  assert.equal(plan.pending.length, 104 - plan.applied.length);
   assert.equal(plan.pending.at(-1)?.version, cloneHead);
   assert.deepEqual(approval.pending, plan.pending, 'Signed pending migration bytes differ');
 }
@@ -22,7 +22,7 @@ export function validateCloneTarget(value, approval, now = Date.now()) {
   assert.ok(Object.hasOwn(cloneBaselines, approval.source_migration_head), 'Unsupported clone baseline');
   assert.equal(approval.target_migration_head, cloneHead);
   assert.equal(approval.policy, clonePolicy);
-  assert.equal(approval.scope, 'apply-' + approval.source_migration_head.slice(-5) + '-to-00740');
+  assert.equal(approval.scope, 'apply-' + approval.source_migration_head.slice(-5) + '-to-00750');
   fresh(approval.updated_at, now);
   assert.match(approval.rehearsal_id, /^[a-f0-9]{32}$/);
   assert.match(approval.challenge, /^[a-f0-9]{64}$/);

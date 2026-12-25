@@ -20,7 +20,7 @@ certification/deploy (see `docs/PHASE-2.44.0.md`).
 
 ## Not validated by packaging
 
-Hosted database state, hosted migration application (00730/00740),
+Hosted database state, hosted migration application (00730/00740/00750),
 production deployment, and real GPS/money behavior remain owner-gated
 (WP-0/WP-5/WP-6 in `docs/PHASE-2.44.0.md`). A local PASS is not hosted
 activation evidence.
