@@ -2644,6 +2644,66 @@ version?: number;
 };
 Relationships: [];
 };
+mfa_audit_events: {
+Row: {
+id: number;
+user_id: string;
+event_type: string;
+capability: string | null;
+detail: Json;
+created_at: string;
+};
+Insert: {
+id?: number;
+user_id: string;
+event_type: string;
+capability?: string | null;
+detail?: Json;
+created_at?: string;
+};
+Update: {
+id?: number;
+user_id?: string;
+event_type?: string;
+capability?: string | null;
+detail?: Json;
+created_at?: string;
+};
+Relationships: [];
+};
+mfa_recovery_requests: {
+Row: {
+id: string;
+user_id: string;
+status: string;
+reason: string;
+reviewed_by: string | null;
+reviewed_at: string | null;
+created_at: string;
+updated_at: string;
+};
+Insert: {
+id?: string;
+user_id: string;
+status?: string;
+reason?: string;
+reviewed_by?: string | null;
+reviewed_at?: string | null;
+created_at?: string;
+updated_at?: string;
+};
+Update: {
+id?: string;
+user_id?: string;
+status?: string;
+reason?: string;
+reviewed_by?: string | null;
+reviewed_at?: string | null;
+created_at?: string;
+updated_at?: string;
+};
+Relationships: [];
+};
 need_assistance_links: {
 Row: {
 need_id: string;

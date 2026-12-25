@@ -574,6 +574,7 @@ scripts/test-local-recruitment2415.mjs
 scripts/test-local-workflow2416.mjs
 scripts/test-map-client2411.mjs
 scripts/test-map-review2411.mjs
+scripts/test-mfa245.mjs
 scripts/test-mobile-production24117.mjs
 scripts/test-navigation-capability24114.mjs
 scripts/test-navigation2252.mjs
@@ -720,6 +721,7 @@ src/features/audit/EventList.tsx
 src/features/auth/AccountAccess.tsx
 src/features/auth/Auth.tsx
 src/features/auth/entryIntent.ts
+src/features/auth/MfaSecurityPanel.tsx
 src/features/auth/recoverySession.ts
 src/features/cases/BeneficiaryCasesWorkspace.module.css
 src/features/cases/BeneficiaryCasesWorkspace.tsx
@@ -845,6 +847,7 @@ src/features/workforce/WorkforceMarketplace.module.css
 src/features/workforce/WorkforceMarketplace.tsx
 src/features/workspaces/access.ts
 src/lib/files/validateFile.ts
+src/lib/mfaStepUp.ts
 src/lib/observability.ts
 src/lib/sessionRevocation.ts
 src/lib/supabase/client.ts
@@ -962,6 +965,7 @@ supabase/migrations/20261013000720_serialized_closure_replay.sql
 supabase/migrations/20261013000730_attendance_workspace_row_scope.sql
 supabase/migrations/20261013000740_withdrawal_allocation_reversal_guard.sql
 supabase/migrations/20261013000750_fin01_generic_reversal_bypass.sql
+supabase/migrations/20261013000760_mfa_audit_recovery.sql
 supabase/snippets/.gitkeep
 tsconfig.json
 VALIDATION-2.43.1-B.md

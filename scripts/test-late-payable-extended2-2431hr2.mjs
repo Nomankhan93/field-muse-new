@@ -41,8 +41,8 @@ try {
  console.log('PostgreSQL:',sql('show server_version;'));
  sql(schemaBootstrapSql);
  const migrations=readdirSync('supabase/migrations').filter(n=>n.endsWith('.sql')).sort();
- assert.equal(migrations.length,104);
- assert.deepEqual(migrations.slice(-2),['20261013000740_withdrawal_allocation_reversal_guard.sql','20261013000750_fin01_generic_reversal_bypass.sql']);
+ assert.equal(migrations.length,105);
+ assert.deepEqual(migrations.slice(-2),['20261013000750_fin01_generic_reversal_bypass.sql','20261013000760_mfa_audit_recovery.sql']);
  // Populated-upgrade rehearses the FL-F01 forward pair by name, not by
  // position: slice(-2) silently changed meaning when 00730/00740 landed,
  // putting the F01 policy (00710) into the "before" state.

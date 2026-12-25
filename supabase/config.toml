@@ -295,8 +295,11 @@ max_enrolled_factors = 10
 
 # Control MFA via App Authenticator (TOTP)
 [auth.mfa.totp]
-enroll_enabled = false
-verify_enabled = false
+# WP-3 (D-245-2): TOTP MFA for capability step-up. Hosted enablement is the
+# same toggle in the hosted dashboard (Authentication -> Multi-Factor);
+# see docs/PHASE-2.45.0.md WP-3. Code degrades gracefully until then.
+enroll_enabled = true
+verify_enabled = true
 
 # Configure MFA via Phone Messaging
 [auth.mfa.phone]
