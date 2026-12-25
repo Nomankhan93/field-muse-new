@@ -66,4 +66,48 @@ ok('SEC-04 secret-shaped frontend variable still fails (negative)', () => {
   assert.match(r.stderr + r.stdout, /server secret/);
 });
 
-console.log(`security-baseline-245: ${passed}/6 PASS`);
+ok('SEC-04 Vercel system aliases pass on Vercel, incl. observability config', () => {
+  const r = runCheckEnv({
+    VERCEL: '1',
+    VERCEL_ENV: 'production',
+    VITE_SUPABASE_URL: 'https://example.supabase.co',
+    VITE_SUPABASE_ANON_KEY: 'sb_publishable_example',
+    VITE_VERCEL_ENV: 'production',
+    VITE_VERCEL_TARGET_ENV: 'production',
+    VITE_VERCEL_URL: 'field-muse-new-abc.vercel.app',
+    VITE_VERCEL_BRANCH_URL: 'field-muse-new-git-main.vercel.app',
+    VITE_VERCEL_PROJECT_PRODUCTION_URL: 'field-muse-new.vercel.app',
+    VITE_VERCEL_GIT_COMMIT_REF: 'main',
+    VITE_VERCEL_GIT_COMMIT_SHA: '0'.repeat(40),
+    VITE_VERCEL_OBSERVABILITY_CLIENT_CONFIG:
+      '{"analytics":{"scriptSrc":"x/script.js","viewEndpoint":"x/view"},' +
+      '"speedInsights":{"scriptSrc":"y/script.js","endpoint":"y/vitals"}}',
+  });
+  assert.equal(r.status, 0, r.stderr);
+});
+
+ok('SEC-04 unknown VITE_VERCEL_* still fails closed (negative, no prefix pass)', () => {
+  const r = runCheckEnv({ VERCEL: '1', VITE_VERCEL_SOME_NEW_THING: '1' });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr + r.stdout, /not on the allowlist/);
+});
+
+ok('SEC-04 secret-named VITE_VERCEL_* still fails (negative)', () => {
+  const r = runCheckEnv({ VERCEL: '1', VITE_VERCEL_SECRET_TOKEN: 'x' });
+  assert.notEqual(r.status, 0);
+});
+
+ok('SEC-04 Vercel aliases are not accepted off Vercel (negative)', () => {
+  const r = runCheckEnv({
+    VITE_VERCEL_OBSERVABILITY_CLIENT_CONFIG: '{"analytics":{}}',
+  });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr + r.stdout, /not on the allowlist/);
+});
+
+ok('SEC-04 vite envPrefix keeps Vercel metadata out of the bundle', () => {
+  const vite = read('vite.config.ts');
+  assert.match(vite, /envPrefix: \['VITE_SUPABASE_', 'VITE_PUBLIC_APP_'\]/);
+});
+
+console.log(`security-baseline-245: ${passed}/11 PASS`);

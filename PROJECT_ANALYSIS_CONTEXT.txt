@@ -5,7 +5,7 @@ Do not hand-edit this file; run npm run metadata:generate.
 ===== RELEASE =====
 Release: 2.44.0
 Package: fieldlance-platform
-Node engine: >=22.13.0
+Node engine: 24.x
 NVM version: 24
 Supabase CLI package: 2.100.0
 
