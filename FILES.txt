@@ -714,6 +714,7 @@ scripts/test-sharing-realid-gate-00910.mjs
 scripts/test-shell-quick-wins.mjs
 scripts/test-sidebar-minimal-fix.mjs
 scripts/test-sidebar-profile-grouping.mjs
+scripts/test-smoke-s6-s7-fix.mjs
 scripts/test-sql-authorization.mjs
 scripts/test-stabilization.mjs
 scripts/test-staff-operations2220.mjs
@@ -933,6 +934,7 @@ src/lib/observability.ts
 src/lib/operationsRedaction.ts
 src/lib/organizationContact.ts
 src/lib/organizationIdentity.ts
+src/lib/passwordChange.ts
 src/lib/sessionRevocation.ts
 src/lib/supabase/client.ts
 src/lib/supabase/database.types.ts

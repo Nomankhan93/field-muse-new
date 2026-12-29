@@ -225,10 +225,10 @@ Existing migration filenames are immutable historical ordering identifiers. New 
 - 20261013000950_server_authority_step3.sql
 
 ===== TEST / SOURCE INVENTORY =====
-Test scripts (scripts/test-*.mjs): 213
-TypeScript/TSX source files: 157
+Test scripts (scripts/test-*.mjs): 214
+TypeScript/TSX source files: 158
 Markdown docs: 451
-Inventory files (excluding local/build/temp/backup state): 1082
+Inventory files (excluding local/build/temp/backup state): 1084
 
 ===== RELEASE COMMANDS =====
 npm run metadata:check

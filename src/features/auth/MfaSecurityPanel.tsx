@@ -13,6 +13,7 @@ import {
   type StepUpCapability,
 } from "../../lib/mfaStepUp";
 import {friendlyError} from "../../lib/observability";
+import {changePassword, MIN_PASSWORD_LENGTH, type PasswordChangeClient} from "../../lib/passwordChange";
 
 
 // WP-3 UI: TOTP enrollment (QR + secret + verify), step-up prompt for an
@@ -36,6 +37,9 @@ export function MfaSecurityPanel({
   const [code, setCode] = useState("");
   const [recoveryReason, setRecoveryReason] = useState("");
   const [showRecovery, setShowRecovery] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
   const client = db as unknown as MfaClient | null;
 
@@ -264,6 +268,34 @@ export function MfaSecurityPanel({
           </div>
         </>
       )}
+          <h3>Change password</h3>
+      <p>Your current password is required. New passwords must be at least {MIN_PASSWORD_LENGTH} characters.</p>
+      <label className="field">
+        Current password
+        <input type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
+      </label>
+      <label className="field">
+        New password
+        <input type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+      </label>
+      <label className="field">
+        Confirm new password
+        <input type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+      </label>
+      <button
+        type="button"
+        className="primary"
+        disabled={busy || !db}
+        onClick={() =>
+          void run(async () => {
+            await changePassword(db as unknown as PasswordChangeClient, currentPassword, newPassword, confirmPassword);
+            setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
+            setNotice("Password changed. Other devices can no longer refresh their session and will be signed out within up to 1 hour.");
+          })
+        }
+      >
+        Change password
+      </button>
     </section>
   );
 }
