@@ -40,6 +40,10 @@ export async function changePassword(
   });
   if (error) {
     const text = `${error.code ?? ""} ${error.message}`.toLowerCase();
+    if (text.includes("reauthentication"))
+      throw new Error("For security, sign out and sign in again, then change your password.");
+    if (text.includes("weak") || text.includes("at least"))
+      throw new Error(`New password was rejected. Choose at least ${MIN_PASSWORD_LENGTH} characters.`);
     if (text.includes("current") || text.includes("invalid") || error.status === 422)
       throw new Error("Current password is incorrect, or the new password was rejected. Check both and try again.");
     throw Object.assign(new Error(error.message), error);

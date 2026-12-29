@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { db } from "../../lib/supabase/client";
 import {
   enrollTotp,
@@ -40,6 +40,9 @@ export function MfaSecurityPanel({
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordNotice, setPasswordNotice] = useState("");
+  const passwordFeedbackRef = useRef<HTMLDivElement | null>(null);
 
   const client = db as unknown as MfaClient | null;
 
@@ -286,16 +289,29 @@ export function MfaSecurityPanel({
         type="button"
         className="primary"
         disabled={busy || !db}
-        onClick={() =>
-          void run(async () => {
-            await changePassword(db as unknown as PasswordChangeClient, currentPassword, newPassword, confirmPassword);
-            setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
-            setNotice("Password changed. Other devices can no longer refresh their session and will be signed out within up to 1 hour.");
-          })
-        }
+        onClick={() => {
+          setPasswordError(""); setPasswordNotice("");
+          void (async () => {
+            setBusy(true);
+            try {
+              await changePassword(db as unknown as PasswordChangeClient, currentPassword, newPassword, confirmPassword);
+              setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
+              setPasswordNotice("Password changed. Other devices can no longer refresh their session and will be signed out within up to 1 hour.");
+            } catch (e) {
+              setPasswordError(friendlyError(e));
+            } finally {
+              setBusy(false);
+              requestAnimationFrame(() => passwordFeedbackRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+            }
+          })();
+        }}
       >
         Change password
       </button>
+      <div ref={passwordFeedbackRef} aria-live="polite">
+        {passwordError && <div className="notice error" role="alert">{passwordError}</div>}
+        {passwordNotice && <div className="notice success" role="status">{passwordNotice}</div>}
+      </div>
     </section>
   );
 }
