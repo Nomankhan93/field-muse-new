@@ -191,7 +191,7 @@ export function sleep(ms: number): Promise<void> {
 // kept specific because it helps the legitimate user and leaks nothing.
 
 export const GENERIC_LOGIN_ERROR =
-  "Sign-in failed. Check your email and password. If you recently signed up, confirm your email first, then sign in.";
+  "Sign-in failed. Check your email and password, then try again.";
 export const GENERIC_SIGNUP_MESSAGE =
   "If this email can be registered, a confirmation link will arrive shortly. If you already have an account, sign in instead.";
 export const GENERIC_FORGOT_MESSAGE =

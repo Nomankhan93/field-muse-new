@@ -124,7 +124,7 @@ const FieldOperationsMap = lazy(() => import("../features/maps/FieldOperationsMa
 const FieldWorkerDashboard = lazy(() => import("../features/workforce/FieldWorkerDashboard").then(m => ({default:m.FieldWorkerDashboard})));
 import { db, rpc } from "../lib/supabase/client";
 import { reportDiagnostic, userFacingError, friendlyError } from "../lib/observability";
-import { revokeOtherSessions, type SignOutScope } from "../lib/sessionRevocation";
+import { OTHER_DEVICES_REVOKED_NOTICE, revokeOtherSessions, type SignOutScope } from "../lib/sessionRevocation";
 const MfaSecurityPanel=lazy(()=>import("../features/auth/MfaSecurityPanel").then(m=>({default:m.MfaSecurityPanel})));
 const ConsentRetentionPanel=lazy(()=>import("../features/privacy/ConsentRetentionPanel").then(m=>({default:m.ConsentRetentionPanel})));
 import { evaluateStepUp, gatedCapabilityForPage, isMfaUnavailableError, isStepUpBlocking, loadMfaState, readOrStartGrace, type MfaClient, type StepUpDecision } from "../lib/mfaStepUp";
@@ -799,8 +799,8 @@ export function Workspace({ session, openField }: { session: Session; openField:
     if (error) {activeSession.current=true;setError(friendlyError(error));}
   }
   async function signOutOtherDevices() {
-    if(!window.confirm("Sign out every other device and session for this account? This device stays signed in. Use this if a device was lost or a session may be compromised."))return;
-    try{await revokeOtherSessions(db!);setNotice("All other sessions have been signed out. This device remains signed in.");}
+    if(!window.confirm("Sign out every other device and session for this account? They will be signed out within up to 1 hour and cannot refresh their session. This device stays signed in. Use this if a device was lost or a session may be compromised."))return;
+    try{await revokeOtherSessions(db!);setNotice(OTHER_DEVICES_REVOKED_NOTICE);}
     catch(e){setError(friendlyError(e));}
   }
   const my = profiles.find((p) => p.user_id === session.user.id),

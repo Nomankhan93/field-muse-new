@@ -14,6 +14,7 @@ import {parseAppRoute} from "./routes";
 import {canUseRecoveryForm,clearRecoveryUser,recoveryRedirectError,recoveryUserId,rememberRecoveryUser} from "../features/auth/recoverySession";
 import { reportDiagnostic, userFacingError } from "../lib/observability";
 import {ServiceWorkerUpdate} from "./ServiceWorkerUpdate";
+import {validateSession} from "../lib/sessionRevocation";
 export function App() {
   const [connection,setConnection]=useState(navigator.onLine);
   const [field,setField]=useState(!navigator.onLine),[cachedOwner,setCachedOwner]=useState(offlineOwner());
@@ -78,6 +79,28 @@ export function App() {
       data.subscription.unsubscribe();
     };
   }, [connection,recoveryRequested,initialRedirectError]);
+  // S6: a revoked session's access token stays valid until expiry, so ask
+  // the Auth server periodically (and on focus) whether this session still
+  // exists; only a definitive rejection signs out, never a network error.
+  useEffect(()=>{
+    if(!db||!session||recoveryRequested)return;
+    let alive=true,checking=false;
+    const check=async()=>{
+      if(!alive||checking||!navigator.onLine||document.visibilityState==="hidden")return;
+      checking=true;
+      try{
+        if(await validateSession(db!)==="revoked"&&alive){
+          lockFieldDevice();setCachedOwner(null);setField(false);setSession(null);
+          await db!.auth.signOut({scope:"local"}).catch(()=>undefined);
+        }
+      }finally{checking=false}
+    };
+    const timer=window.setInterval(()=>void check(),60000);
+    const onFocus=()=>void check();
+    window.addEventListener("focus",onFocus);
+    document.addEventListener("visibilitychange",onFocus);
+    return()=>{alive=false;window.clearInterval(timer);window.removeEventListener("focus",onFocus);document.removeEventListener("visibilitychange",onFocus)};
+  },[session?.user.id,recoveryRequested]);
   if (!configured)
     return (
       <div className="setup">
