@@ -273,6 +273,9 @@ export function MfaSecurityPanel({
       )}
           <h3>Change password</h3>
       <p>Your current password is required. New passwords must be at least {MIN_PASSWORD_LENGTH} characters.</p>
+      {verifiedFactor && state?.aal !== "aal2" && (
+        <div className="notice" role="status">Step up to AAL2 with your authenticator code above before changing your password — MFA-enabled accounts cannot change password from an AAL1 session.</div>
+      )}
       <label className="field">
         Current password
         <input type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
