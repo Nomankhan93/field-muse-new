@@ -45,7 +45,7 @@ ok('expired or rejected auth links produce useful redirect errors',()=>{
 ok('App gates the reset form on PASSWORD_RECOVERY instead of pathname alone',()=>{
   const app=readFileSync('src/app/App.tsx','utf8');
   assert.doesNotMatch(app,/useState\(location\.pathname === "\/reset"\)/);
-  assert.match(app,/event==="PASSWORD_RECOVERY"&&s&&route\.kind==="reset"/);
+  assert.match(app,/event==="PASSWORD_RECOVERY"&&s&&\(route\.kind==="reset"\|\|route\.kind==="auth_callback"\)/);
   assert.match(app,/rememberRecoveryUser\(s\.user\.id\)/);
   assert.match(app,/canUseRecoveryForm\(recoveryRequested,session\?\.user\.id\|\|null,recoveryUser\)/);
   assert.match(app,/session && !recoveryRequested/);

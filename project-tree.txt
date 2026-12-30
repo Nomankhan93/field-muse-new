@@ -171,6 +171,7 @@
 ./docs/PHASE-2.7.md
 ./docs/PHASE-2.8.md
 ./docs/PHASE-2.9.md
+./docs/PKCE-AUTH-CALLBACK.md
 ./docs/PRE-GATE-00890.md
 ./docs/PRODUCTION-WEB-2.41.16.md
 ./docs/PROFILE-PRIVACY-00900.md
@@ -699,6 +700,7 @@
 ./scripts/test-phase27.mjs
 ./scripts/test-phase28.mjs
 ./scripts/test-phase29.mjs
+./scripts/test-pkce-auth-callback.mjs
 ./scripts/test-pre-gate-00890.mjs
 ./scripts/test-production-web24116.mjs
 ./scripts/test-profile-independence-photo.mjs
@@ -803,6 +805,7 @@
 ./src/features/auth/AccountAccess.tsx
 ./src/features/auth/Auth.module.css
 ./src/features/auth/Auth.tsx
+./src/features/auth/authCallback.ts
 ./src/features/auth/MfaSecurityPanel.tsx
 ./src/features/auth/recoverySession.ts
 ./src/features/cases
