@@ -65,17 +65,19 @@ dashboard/Auth steps + synthetic smoke in the owner verification pack.
 
 ## 3. PKCE coordination (SEC-02, WP-2 remainder)
 
-- [ ] Confirm production `/reset` URL is in the Redirect URLs
-      allowlist; confirm Confirm-signup / Reset-password template link
-      format (`{{ .ConfirmationURL }}` vs `token_hash` + `type`).
-- [ ] Agree the switch window: code change (`flowType: "pkce"`,
-      callback/code-exchange handling, reset-flow tests) merges and
-      deploys in one step; no hosted toggle before that deploy is
-      READY; in-flight implicit reset links expire or are re-issued.
-      Links opened on a different device/browser than requested can
-      fail under PKCE and need the handled error path.
-- [ ] Immediately after that deploy, verify on production with a test
-      account: password reset end-to-end, sign-in, sign-out scopes.
+- [x] Owner approved PKCE deployment 2026-12-29; code change
+      (`flowType: "pkce"`, explicit callback handling for `?code=`
+      exchange, `token_hash` verifyOtp, and legacy implicit links,
+      reset-flow tests) merged/deployed in one step. See
+      `docs/PKCE-AUTH-CALLBACK.md`. No hosted Auth toggle was flipped.
+- [ ] B1 still on hold until a custom domain exists: confirm Site URL
+      and production `/reset` + `/auth/callback` Redirect URLs
+      allowlist then (authenticator issuer showed `localhost:3000` in
+      the 2026-12-29 smoke). Until then reset-link end-to-end may fail
+      for redirect reasons, not PKCE defects.
+- [ ] Owner verifies on production with a test account: existing
+      session survives deploy, sign-in, password reset end-to-end in
+      the requesting browser, wrong-browser link handled error.
 
 ## 4. Scheduled jobs + storage cleanup
 

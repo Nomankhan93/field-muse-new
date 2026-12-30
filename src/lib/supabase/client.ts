@@ -24,8 +24,15 @@ export const db = configured
       auth: {
         persistSession: true,
         autoRefreshToken: true,
-        detectSessionInUrl: true,
-        flowType: "implicit",
+        // PKCE (SEC-02): email/OAuth links return ?code= for exchange.
+        // detectSessionInUrl stays off so src/features/auth/authCallback.ts
+        // is the single consumer of callback parameters (code exchange,
+        // token-hash verifyOtp, legacy implicit links) with handled errors
+        // instead of the SDK silently ignoring a verifier-less code.
+        // Persisted sessions from the implicit era keep working: the
+        // storage key is unchanged and getSession recovers them as before.
+        detectSessionInUrl: false,
+        flowType: "pkce",
       },
       global: { fetch: observedSupabaseFetch },
     })

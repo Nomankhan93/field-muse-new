@@ -12,6 +12,7 @@ const Workspace=lazy(()=>import("./AppShell").then(m=>({default:m.Workspace})));
 const CertificateVerification=lazy(()=>import("../features/workforce/ReputationCertificates").then(m=>({default:m.CertificateVerification})));
 import {parseAppRoute} from "./routes";
 import {canUseRecoveryForm,clearRecoveryUser,recoveryRedirectError,recoveryUserId,rememberRecoveryUser} from "../features/auth/recoverySession";
+import {processAuthCallback} from "../features/auth/authCallback";
 import { reportDiagnostic, userFacingError } from "../lib/observability";
 import {ServiceWorkerUpdate} from "./ServiceWorkerUpdate";
 import {validateSession} from "../lib/sessionRevocation";
@@ -19,7 +20,8 @@ export function App() {
   const [connection,setConnection]=useState(navigator.onLine);
   const [field,setField]=useState(!navigator.onLine),[cachedOwner,setCachedOwner]=useState(offlineOwner());
   useEffect(()=>{const online=()=>setConnection(true),offline=()=>{setConnection(false);setCachedOwner(offlineOwner())},locked=()=>{setCachedOwner(offlineOwner());if(!offlineOwner())setField(false)};window.addEventListener("online",online);window.addEventListener("offline",offline);window.addEventListener("poem:field-unlocked",locked);window.addEventListener("storage",locked);window.addEventListener("poem:field-locked",locked);return()=>{window.removeEventListener("online",online);window.removeEventListener("offline",offline);window.removeEventListener("poem:field-unlocked",locked);window.removeEventListener("storage",locked);window.removeEventListener("poem:field-locked",locked)}},[]);
-  const initialRoute=parseAppRoute(), recoveryRequested=initialRoute.kind==="reset";
+  const initialRoute=parseAppRoute();
+  const [recoveryRequested,setRecoveryRequested]=useState(initialRoute.kind==="reset");
   const initialRedirectError=recoveryRequested||initialRoute.kind==="auth_callback"?recoveryRedirectError():"";
   const [session, setSession] = useState<Session | null>(null),
     [ready, setReady] = useState(false),
@@ -46,11 +48,36 @@ export function App() {
       if(!alive)return;
       authEventSeen.current=true;
       const route=parseAppRoute();
-      if(event==="PASSWORD_RECOVERY"&&s&&route.kind==="reset"){rememberRecoveryUser(s.user.id);setRecoveryUser(s.user.id);setError("");history.replaceState({},"","/reset")}
+      if(event==="PASSWORD_RECOVERY"&&s&&(route.kind==="reset"||route.kind==="auth_callback")){rememberRecoveryUser(s.user.id);setRecoveryUser(s.user.id);setRecoveryRequested(true);setError("");history.replaceState({},"","/reset")}
       if(route.kind==="auth_callback"&&(s||event==="INITIAL_SESSION")){history.replaceState({},"","/")}
       setSession(s);
       if(event==="SIGNED_OUT"){clearRecoveryUser();setRecoveryUser(null);lockFieldDevice();setCachedOwner(null);setField(false)}
       else if(s&&navigator.onLine&&localStorage.getItem("poem-field-locked")!=="yes"){rememberFieldOwner(s.user.id);setCachedOwner(s.user.id)}
+      setReady(true);
+    });
+    // PKCE callback: consume ?code= / ?token_hash= / legacy implicit hash
+    // exactly once (authCallback.ts), then restore any persisted session.
+    // A failed link never destroys an existing valid session.
+    void processAuthCallback(db.auth,location.search,location.hash,parseAppRoute().kind).then(result=>{
+      if(!alive||result.status==="none")return;
+      if(result.status==="error"){
+        reportDiagnostic("auth",new Error(result.message),{operation:"auth_callback",routeKind:parseAppRoute().kind,online:navigator.onLine});
+        setError(result.message);
+        history.replaceState({},"",recoveryRequested?"/reset":"/");
+        setReady(true);
+        return;
+      }
+      setSession(result.session);
+      setError("");
+      if(result.status==="recovery"){
+        rememberRecoveryUser(result.session.user.id);
+        setRecoveryUser(result.session.user.id);
+        setRecoveryRequested(true);
+        history.replaceState({},"","/reset");
+      }else if(parseAppRoute().kind==="auth_callback"){
+        history.replaceState({},"","/");
+      }
+      if(navigator.onLine&&localStorage.getItem("poem-field-locked")!=="yes"){rememberFieldOwner(result.session.user.id);setCachedOwner(result.session.user.id)}
       setReady(true);
     });
     db.auth
@@ -140,6 +167,7 @@ export function App() {
       done={() => {
         clearRecoveryUser();
         setRecoveryUser(null);
+        setRecoveryRequested(false);
         history.replaceState({}, "", "/");
       }}
     />
